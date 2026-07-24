@@ -17,7 +17,7 @@ playwright-cli fill e2 "test input"
 playwright-cli video-stop
 ```
 
-## Anotaciones durante la grabación
+## Annotations During Recording
 
 ```bash
 # Mostrar acciones del usuario
