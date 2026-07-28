@@ -7,6 +7,8 @@ Mapped capabilities:
 - Plan -> generate -> heal lifecycle for robust suite evolution.
 - Audit and best-practice enforcement across locators, waits, and config.
 - Network and API mocking with `page.route()` and `route.fulfill()`.
+- **Performance baseline enforcement** — PerformanceNavigationTiming pattern (`TTFB`, `domContentLoaded`, `loadComplete`) to detect slow or heavy pages.
+- **Security boundary checks** — XSS resistance, CSRF token presence, auth session expiry, role authorization boundaries, and input validation via Playwright-driven assertions.
 
 Best-practice anchors:
 - Locator hierarchy and anti-patterns.
@@ -15,3 +17,4 @@ Best-practice anchors:
 - Test isolation and CI-safe config defaults.
 - Visual testing with `toHaveScreenshot()`.
 - Accessibility testing with axe-core.
+- **Tracing** — start before failure reproduction; captures DOM snapshots, network activity, and console logs per action for precise debugging.

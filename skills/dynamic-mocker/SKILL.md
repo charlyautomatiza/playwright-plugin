@@ -108,3 +108,13 @@ Provide:
 npx playwright test
 ```
 - Notes for extending mock scenarios safely.
+
+## Task References
+
+| Task | Reference |
+|---|---|
+| Advanced route interception patterns | [references/request-mocking.md](references/request-mocking.md) |
+| Role-first locator strategy and anti-patterns | [references/locators.md](references/locators.md) |
+| Web-first assertions and waits | [references/assertions-waiting.md](references/assertions-waiting.md) |
+| CI config, tags, and suite structure | [references/test-suite-structure.md](references/test-suite-structure.md) |
+| Session-scoped mocking with named browsers | [references/session-management.md](references/session-management.md) |

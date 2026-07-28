@@ -119,3 +119,13 @@ Execution is complete only when:
 - Evidence and results are documented.
 - Non-invasive recommendations are provided.
 - Report was generated in docs/testing.
+
+## Task References
+
+| Task | Reference |
+|---|---|
+| Inspect element attributes and generate stable locators | [references/element-attributes.md](references/element-attributes.md) |
+| CLI command sequence for site exploration | [references/exploration.md](references/exploration.md) |
+| Locator stability assessment and anti-patterns | [references/locators.md](references/locators.md) |
+| Named browser sessions for isolated exploration | [references/session-management.md](references/session-management.md) |
+| Test credentials and storage state management | [references/storage-state.md](references/storage-state.md) |

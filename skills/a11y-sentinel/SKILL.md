@@ -79,3 +79,13 @@ Provide:
 - Added accessibility test files or snippets.
 - Violation summary grouped by route and severity.
 - Suggested remediation priorities (critical, high, medium).
+
+## Task References
+
+| Task | Reference |
+|---|---|
+| Role-first locator strategy and anti-patterns | [references/locators.md](references/locators.md) |
+| Web-first assertions and waits | [references/assertions-waiting.md](references/assertions-waiting.md) |
+| CI config, tags, and suite structure | [references/test-suite-structure.md](references/test-suite-structure.md) |
+| Page Object Model for reusable setup | [references/page-object-model.md](references/page-object-model.md) |
+| Trace captures for failure debugging | [references/tracing.md](references/tracing.md) |

@@ -56,6 +56,9 @@ test('dashboard visual baseline @visual', async ({ page }) => {
 - Wait on concrete UI readiness signals, not arbitrary timeouts.
 - Prefer page sections when full-page captures are noisy.
 
+Reference: [references/assertions-waiting.md](references/assertions-waiting.md) for concrete waiting strategies.
+Reference: [references/request-mocking.md](references/request-mocking.md) for stable mocked fixture data.
+
 ## Review and Healing
 
 When a visual test fails:
@@ -82,3 +85,12 @@ Provide:
 - Added or updated visual tests.
 - Scope covered (pages/components).
 - Notes on baseline decisions and expected maintenance points.
+
+## Task References
+
+| Task | Reference |
+|---|---|
+| Concrete waiting strategies for UI readiness | [references/assertions-waiting.md](references/assertions-waiting.md) |
+| Stable mocked fixture data for determinism | [references/request-mocking.md](references/request-mocking.md) |
+| Suite config, @visual tag, and CI setup | [references/test-suite-structure.md](references/test-suite-structure.md) |
+| Page Object Model for reusable setup steps | [references/page-object-model.md](references/page-object-model.md) |
