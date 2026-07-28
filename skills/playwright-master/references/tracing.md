@@ -1,6 +1,6 @@
 # Tracing
 
-> Source: `skills/playwright-cli/references/tracing.md` (microsoft/playwright-cli)
+Self-contained reference for tracing.
 
 Capture detailed execution traces for debugging and analysis. Traces include DOM snapshots, screenshots, network activity, and console logs.
 
@@ -11,7 +11,7 @@ Capture detailed execution traces for debugging and analysis. Traces include DOM
 playwright-cli tracing-start
 
 # Perform actions
-playwright-cli open https://example.com
+playwright-cli open example.com
 playwright-cli click e1
 playwright-cli fill e2 "test"
 
@@ -71,6 +71,6 @@ When you start tracing, Playwright creates a `traces/` directory with several fi
 
 ## Best Practices
 
-- Start tracing **before** el problema, no solo en el paso que falla.
-- Limpiar trazas antiguas: `find .playwright-cli/traces -mtime +7 -delete`.
-- Las trazas agregan overhead; úsalas solo en debugging o CI.
+- Start tracing before the issue appears, not only at the failing step.
+- Clean old traces: `find .playwright-cli/traces -mtime +7 -delete`.
+- Traces add overhead; use them mainly for debugging or CI.

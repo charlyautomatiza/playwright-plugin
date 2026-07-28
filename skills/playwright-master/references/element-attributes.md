@@ -1,6 +1,6 @@
 # Inspecting Element Attributes
 
-> Source: `skills/playwright-cli/references/element-attributes.md` (microsoft/playwright-cli)
+Self-contained reference for inspecting element attributes.
 
 When the snapshot doesn't show an element's `id`, `class`, `data-*` attributes, or other DOM properties, use `eval` to inspect them.
 

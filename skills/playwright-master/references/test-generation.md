@@ -1,18 +1,29 @@
-# Test Generation (Plan → Generate → Heal)
+# Test Generation (Plan -> Generate -> Heal)
 
-> Source: `skills/playwright-cli/references/test-generation.md` (microsoft/playwright-cli)
-> Complemented by: `skills/playwright-generate-test/SKILL.md` (github/awesome-copilot)
+Self-contained reference for the plan -> generate -> heal workflow.
 
 End-to-end workflow for authoring and maintaining Playwright tests with `playwright-cli`.
 
----
+## Prerequisites
 
-## 0. Cómo Funciona la Generación
-
-Cada acción con `playwright-cli` emite el código TypeScript equivalente:
+Install dependencies before using import examples:
 
 ```bash
-playwright-cli open https://example.com/login
+npm install -D @playwright/test@latest
+```
+
+Install Playwright CLI if needed:
+
+```bash
+npm install -g @playwright/cli@latest
+```
+
+## 0. How Generation Works
+
+Each `playwright-cli` action emits equivalent TypeScript:
+
+```bash
+playwright-cli open example.com/login
 playwright-cli snapshot
 # Output: e1 [textbox "Email"], e2 [textbox "Password"], e3 [button "Sign In"]
 
@@ -25,49 +36,47 @@ playwright-cli click e3
 # await page.getByRole('button', { name: 'Sign In' }).click();
 ```
 
-### Reglas de código generado
+### Generated Code Rules
 
-- El código captura **acciones**, no aserciones — añadir aserciones manualmente.
-- Usa localizadores semánticos (role-based) cuando es posible.
-- Aserciones recomendadas: `toBeVisible()`, `toHaveText()`, `toHaveValue()`, `toBeChecked()`, `toMatchAriaSnapshot()`.
+- Generated code captures actions, not assertions. Add assertions manually.
+- Prefer semantic locators when possible.
+- Recommended assertions: `toBeVisible()`, `toHaveText()`, `toHaveValue()`, `toBeChecked()`, `toMatchAriaSnapshot()`.
 
 ```bash
-# Obtener localizador estable desde ref
+# Get stable locator from ref
 playwright-cli --raw generate-locator e5
-# getByRole('button', { name: 'Submit' })
 
-# Capturar texto esperado para toHaveText
+# Capture expected text for toHaveText
 playwright-cli --raw eval "el => el.textContent" e5
 
-# Capturar valor de input para toHaveValue
+# Capture input value for toHaveValue
 playwright-cli --raw eval "el => el.value" e5
 ```
 
----
-
 ## 1. Planning
 
-### 1.1 Prerequisito: workspace
+### 1.1 Workspace prerequisite
 
 ```bash
 test -f playwright.config.ts || test -f playwright.config.js
 npx --no-install playwright --version
 
-# Si no existe Playwright:
+# If Playwright is missing:
 npm init playwright@latest
 ```
 
-### 1.2 Prerequisito: seed test
+### 1.2 Seed test prerequisite
 
 ```ts
 // tests/seed.spec.ts
 import { test } from '@playwright/test';
+
 test('seed', async ({ page }) => {
-  await page.goto('https://example.com/');
+  await page.goto('example.com/');
 });
 ```
 
-Preferida — navegar en fixture para que todos los escenarios la reutilicen:
+Preferred fixture approach:
 
 ```ts
 // tests/fixtures.ts
@@ -76,36 +85,36 @@ export { expect } from '@playwright/test';
 
 export const test = baseTest.extend({
   page: async ({ page }, use) => {
-    await page.goto('https://example.com/');
+    await page.goto('example.com/');
     await use(page);
   },
 });
 ```
 
-### 1.3 Explorar la app
+### 1.3 Explore the app
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/seed.spec.ts --debug=cli
-# esperar "Debugging Instructions" y sesión tw-XXXX
+# wait for "Debugging Instructions" and session tw-XXXX
 playwright-cli attach tw-XXXX
 playwright-cli resume
 playwright-cli snapshot
 playwright-cli click e5
 playwright-cli eval "location.href"
-playwright-cli show --annotate   # pedir feedback al usuario
+playwright-cli show --annotate
 ```
 
-**Importante**: No abrir la URL directamente con `playwright-cli`; siempre ir a través del test.
+Important: do not open the target URL directly with `playwright-cli` during this flow. Start from the test runner debug session.
 
-### 1.4 Escribir el spec file
+### 1.4 Write a spec plan
 
-Guardar en `specs/<feature>.plan.md`:
+Save in `specs/<feature>.plan.md`:
 
 ```markdown
 # <Feature> Test Plan
 
 ## Application Overview
-<Un párrafo describiendo qué hace la feature.>
+<One paragraph describing the feature.>
 
 ## Test Scenarios
 
@@ -118,44 +127,42 @@ Guardar en `specs/<feature>.plan.md`:
 **File:** `tests/<group>/<kebab-case-scenario-name>.spec.ts`
 
 **Steps:**
-  1. <Paso concreto del usuario>
-    - expect: <outcome observable>
-  2. <Siguiente paso>
-    - expect: <outcome>
+  1. <Concrete user step>
+    - expect: <observable outcome>
+  2. <Next step>
+    - expect: <observable outcome>
 ```
 
-**Guías del spec:**
-- Cada escenario independiente, parte desde el seed — nunca encadenar escenarios.
-- Nombres en kebab-case, coinciden con el nombre del archivo de test.
-- Pasos a nivel de usuario ("Escribir 'Buy milk' en el input"), no API level ("llamar `fill`").
-- Outcomes en bullets `- expect:` — cada uno se convierte en aserción.
+Spec guidelines:
 
----
+- Each scenario is independent and starts from the seed.
+- Scenario names are kebab-case and match test file names.
+- Keep steps user-facing, not API-call-level.
+- Use `- expect:` bullets so outcomes map to explicit assertions.
 
 ## 2. Generate
 
-### 2.1 Generar un escenario
+### 2.1 Generate one scenario
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test <seed-file> --debug=cli  # background
+PLAYWRIGHT_HTML_OPEN=never npx playwright test <seed-file> --debug=cli
 playwright-cli attach tw-XXXX
 playwright-cli resume
 ```
 
-Ejecutar los `Steps:` del spec con `playwright-cli`, paso a paso. Si un paso es vago o el elemento no existe, actualizar el spec y continuar.
+Execute spec steps with `playwright-cli` one by one. If a step is ambiguous or element is missing, update the spec and continue.
 
 ```bash
 playwright-cli snapshot
-playwright-cli fill e3 "John Doe"   # → genera TypeScript
+playwright-cli fill e3 "John Doe"
 playwright-cli press Enter
 playwright-cli click e7
 ```
 
-Recolectar el código generado y escribir el test:
+Collect generated code and write test file:
 
 ```ts
-// spec: specs/basic-operations.plan.md
-import { test, expect } from './fixtures'; // o '@playwright/test'
+import { test, expect } from './fixtures'; // or '@playwright/test'
 
 test.describe('Signing in and out', () => {
   test('should sign in', async ({ page }) => {
@@ -171,70 +178,66 @@ test.describe('Signing in and out', () => {
 });
 ```
 
-**Reglas:**
-- **Un test por archivo.** Ruta, describe y nombre del test vienen del spec.
-- Numerar pasos: `// 1. <step text>`.
-- Usar `describe` sin ordinal.
-- Importar de `./fixtures` si el proyecto lo tiene.
-- Detener el background test antes de pasar al siguiente escenario.
+Rules:
 
-### 2.2 Ejecutar tests generados
+- One test per file.
+- Number step comments based on spec.
+- Use `describe` names without ordinal prefixes.
+- Import from local fixtures when project uses them.
+
+### 2.2 Run generated tests
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts
 ```
 
-Cualquier fallo va a la sección 3.
-
----
+If failures exist, move to section 3.
 
 ## 3. Heal
 
-### 3.1 Identificar tests en fallo
+### 3.1 Identify failing tests
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test
 ```
 
-Procesar fallos uno a uno.
+Handle one failure at a time.
 
-### 3.2 Depurar un fallo
+### 3.2 Debug a failure
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts:<line> --debug=cli
 playwright-cli attach tw-XXXX
-playwright-cli snapshot     # ¿cambió el selector?
-playwright-cli console      # ¿errores de la app?
-playwright-cli requests     # ¿fallo de red?
-playwright-cli show --annotate  # preguntar al usuario
+playwright-cli snapshot
+playwright-cli console
+playwright-cli requests
+playwright-cli show --annotate
 ```
 
-Causas comunes: selector drift, nuevo elemento wrapper, rename de label/ARIA, timing, texto de aserción actualizado, data de test filtrada entre runs.
+Common causes: selector drift, wrapper changes, ARIA/name updates, timing, assertion text updates, leaked test data.
 
-### 3.3 Aplicar el fix
+### 3.3 Apply fix
 
-- Editar el test: actualizar localizador, aserción, paso u input.
-- Detener el debug run. Reejecutar el test para confirmar que pasa.
-- **NUNCA** usar hooks skip ni agregar sleeps como fix.
-- **NUNCA** usar `networkidle` como espera.
+- Update locator, assertion, step, or input in the test.
+- Stop debug run and rerun test.
+- Never use skip hooks or arbitrary sleeps as a fix.
+- Do not rely on `networkidle` as a generic wait fix.
 
-### 3.4 Reconciliar con el spec
+### 3.4 Reconcile with spec
 
-- Fix técnico (drift de localizador, forma de aserción) y el comportamiento del spec sigue siendo correcto → **dejar el spec sin cambios**.
-- Fix cambió pasos/inputs/outcomes visibles al usuario → **actualizar el spec**.
-- No está claro si es regresión o cambio intencional → **preguntar al usuario** antes de modificar el spec.
+- If fix is technical only and behavior is unchanged, keep spec unchanged.
+- If user-visible behavior changed, update spec.
+- If unclear whether change is intended or regression, ask user before editing spec.
 
-### 3.5 Iteración
+### 3.5 Iterate
 
-- Fijar fallos uno a uno; reejecutar tras cada fix.
-- Si el test es correcto pero la app está rota y el usuario lo confirma: `test.fixme(...)` con comentario. **Nunca `.skip()` silencioso.**
+- Fix failures one by one and rerun after each fix.
+- If app behavior is broken but test is correct and user confirms bug, use `test.fixme(...)` with rationale. Do not silently skip.
 
----
+## Cross References
 
-## Cross-references
-
-| Para… | Ver |
+| For | See |
 |---|---|
 | `--debug=cli` / attach | [playwright-tests.md](playwright-tests.md) |
-| Mocking de requests | [request-mocking.md](request-mocking.md) |
-| Gestión de sesiones CLI | [session-management.md](session-management.md) |
+| Request mocking | [request-mocking.md](request-mocking.md) |
+| CLI session management | [session-management.md](session-management.md) |

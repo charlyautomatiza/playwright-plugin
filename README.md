@@ -1,43 +1,38 @@
 # playwright-plugin
 
-Repositorio de la skill consolidada **`playwright-master`** para Claude Code — unificación de cuatro skills de Playwright en un único plugin coherente.
+Multi-skill plugin for Claude Code focused on frontend testing workflows with Playwright.
 
-## ¿Qué incluye?
+This repository is self-contained: each skill includes its own operational instructions and local evidence inside its own references folder.
 
-| Archivo | Descripción |
-|---------|-------------|
-| [`PRD.md`](PRD.md) | Product Requirement Document completo con evidencia extraída de los 4 repositorios fuente, matriz de desduplicación, requerimientos funcionales, arquitectura y reglas de negocio. |
-| [`skills/playwright-master/SKILL.md`](skills/playwright-master/SKILL.md) | Definición de la skill consolidada lista para usar con el Skill Creator de Claude Code. |
-| [`skills/playwright-master/references/`](skills/playwright-master/references/) | Referencias técnicas detalladas organizadas por área. |
+## Current project structure
 
-## Fuentes Analizadas
+| Skill folder | Purpose |
+|--------------|---------|
+| skills/playwright-master/ | Main gateway for cross-capability Playwright workflows (exploration, test generation, debugging, and best-practice audits). |
+| skills/exploratory-testgen/ | Non-invasive exploratory testing and critical flow discovery. |
+| skills/frontend-orchestrator/ | Layered suite orchestration across UI, API/mock, accessibility, and visual coverage. |
+| skills/dynamic-mocker/ | Deterministic API and network mocking patterns using route interception and fulfill strategies. |
+| skills/a11y-sentinel/ | Accessibility coverage with axe-core and semantic validation checks. |
+| skills/visual-guard/ | Visual regression strategy using screenshot assertions and deterministic setup. |
 
-| Skill | Repositorio fuente |
-|-------|--------------------|
-| `playwright-cli` | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli) |
-| `playwright-best-practices` | [currents-dev/playwright-best-practices-skill](https://github.com/currents-dev/playwright-best-practices-skill) |
-| `playwright-generate-test` | [github/awesome-copilot](https://github.com/github/awesome-copilot) → `skills/playwright-generate-test/` |
-| `playwright-explore-website` | [github/awesome-copilot](https://github.com/github/awesome-copilot) → `skills/playwright-explore-website/` |
+## Plugin conventions
 
-## Los 4 Pilares del Plugin
+- Each skill is fully self-contained.
+- The name field in every SKILL.md matches its folder name (kebab-case).
+- Each skill references only files within its own references folder.
+- Practices are bundled per skill for autonomous usage.
 
-1. **Exploración/Inspección de UI** — navegar sitios, identificar flujos, documentar localizadores robustos.
-2. **Generación de Tests** — workflow plan → generate → heal con código TypeScript real ejecutado en browser.
-3. **Ejecución y Debugging con CLI** — todos los comandos de `playwright-cli`: open, goto, snapshot, tracing, video, network mocking, storage.
-4. **Auditoría y Buenas Prácticas** — localizadores correctos, esperas, Page Object Model, aislamiento de tests, CI/CD, accesibilidad, rendimiento, seguridad.
+## Quick usage
 
-## Uso Rápido
+Example prompts:
+- Explore this web app and propose critical user-flow test cases -> exploratory-testgen.
+- Mock /api/users with both 200 and 500 responses -> dynamic-mocker.
+- Build a full suite with UI + API/mock + accessibility + visual checks -> frontend-orchestrator.
+- Audit visual regressions for the dashboard -> visual-guard.
+- Add accessibility checks for checkout -> a11y-sentinel.
 
-Instalar la skill en Claude Code:
+Use playwright-master as the default entry point when a request spans multiple capabilities.
 
-```bash
-claude skills add --skill playwright-master
-```
+## Status
 
-Activadores de ejemplo:
-
-- _"Explora este sitio: https://mi-app.com"_
-- _"Genera un test para: usuario hace login y ve el dashboard"_
-- _"Repara los tests en fallo"_
-- _"Revisa mis tests de Playwright y aplica buenas prácticas"_
-- _"Mockea la API /api/users para mis tests"_
+Organized as a modular, production-oriented skillset for Claude Code.

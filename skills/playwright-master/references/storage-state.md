@@ -1,6 +1,6 @@
 # Storage Management
 
-> Source: `skills/playwright-cli/references/storage-state.md` (microsoft/playwright-cli)
+Self-contained reference for cookies, storage, and state.
 
 Manage cookies, localStorage, sessionStorage, and browser storage state.
 
@@ -13,7 +13,7 @@ playwright-cli state-save my-auth-state.json
 
 # Restore storage state
 playwright-cli state-load my-auth-state.json
-playwright-cli open https://example.com   # reload para aplicar cookies
+playwright-cli open example.com   # reload to apply cookies
 ```
 
 ## Cookies
@@ -50,25 +50,25 @@ playwright-cli sessionstorage-delete step
 playwright-cli sessionstorage-clear
 ```
 
-## Patrón: Reutilización de Estado de Autenticación
+## Pattern: Reuse Authentication State
 
 ```bash
-# Paso 1: login y guardar estado
-playwright-cli open https://app.example.com/login
+# Step 1: login and save state
+playwright-cli open app.example.com/login
 playwright-cli fill e1 "user@example.com"
 playwright-cli fill e2 "password123"
 playwright-cli click e3
 playwright-cli state-save auth.json
 
-# Paso 2: restaurar estado (sin login)
+# Step 2: restore state (without login)
 playwright-cli state-load auth.json
-playwright-cli open https://app.example.com/dashboard
-# ¡Ya está autenticado!
+playwright-cli open app.example.com/dashboard
+# Already authenticated
 ```
 
-## Notas de Seguridad
+## Security Notes
 
-- No commitear archivos de storage state con tokens de auth.
-- Agregar `*.auth-state.json` al `.gitignore`.
-- Eliminar archivos de estado tras completar la automatización.
-- Usar variables de entorno para datos sensibles.
+- Do not commit storage state files that include auth tokens.
+- Add `*.auth-state.json` to `.gitignore`.
+- Remove state files after automation is complete.
+- Use environment variables for sensitive data.

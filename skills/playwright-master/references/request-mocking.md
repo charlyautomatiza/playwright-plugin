@@ -1,6 +1,6 @@
 # Request Mocking
 
-> Source: `skills/playwright-cli/references/request-mocking.md` (microsoft/playwright-cli)
+Self-contained reference for request mocking.
 
 Intercept, mock, modify, and block network requests.
 
@@ -89,8 +89,6 @@ playwright-cli run-code "async page => {
 ```
 
 ## In-test Mocking (playwright.config.ts / test files)
-
-> Source: `playwright-best-practices/core/test-suite-structure.md` (currents-dev/playwright-best-practices-skill)
 
 ```typescript
 // Mock single endpoint

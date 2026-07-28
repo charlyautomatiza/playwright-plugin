@@ -1,6 +1,6 @@
 # Running Custom Playwright Code
 
-> Source: `skills/playwright-cli/references/running-code.md` (microsoft/playwright-cli)
+Self-contained reference for running arbitrary Playwright code.
 
 Use `run-code` to execute arbitrary Playwright code for advanced scenarios not covered by CLI commands.
 
@@ -87,7 +87,7 @@ playwright-cli run-code "async page => {
 ```bash
 # Login and save state
 playwright-cli run-code "async page => {
-  await page.goto('https://example.com/login');
+  await page.goto('example.com/login');
   await page.getByRole('textbox', { name: 'Email' }).fill('user@example.com');
   await page.getByRole('textbox', { name: 'Password' }).fill('secret');
   await page.getByRole('button', { name: 'Sign in' }).click();

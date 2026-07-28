@@ -1,105 +1,109 @@
-# Test Suite Structure, Tags & Configuration
+# Test Suite Structure, Tags, and Configuration
 
-> Source: `playwright-best-practices/core/test-suite-structure.md` + `playwright-best-practices/core/test-tags.md` + `playwright-best-practices/core/configuration.md`
-> (currents-dev/playwright-best-practices-skill)
+Self-contained reference for suite structure, tags, and Playwright configuration.
 
-## Configuración Esencial de Playwright
+## Prerequisites
+
+```bash
+npm install -D @playwright/test@latest
+```
+
+## Essential Playwright Configuration
 
 ```typescript
 // playwright.config.ts
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: "./tests",
+  testDir: './tests',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,   // evita test.only() accidental en CI
+  forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: [["html"], ["list"]],
+  reporter: [['html'], ['list']],
   use: {
-    baseURL: "http://localhost:3000",
-    trace: "on-first-retry",
-    screenshot: "only-on-failure",
+    baseURL: 'localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
   },
   projects: [
-    { name: "setup", testMatch: /.*\.setup\.ts/ },
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-      dependencies: ["setup"],
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
     },
   ],
   webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000",
+    command: 'npm run dev',
+    url: 'localhost:3000',
     reuseExistingServer: !process.env.CI,
   },
 });
 ```
 
-## Tests E2E
+## E2E Test Example
 
 ```typescript
 // tests/e2e/checkout.spec.ts
-import { test, expect } from "@playwright/test";
+import { test, expect } from '@playwright/test';
 
-test.describe("Checkout Flow", () => {
+test.describe('Checkout Flow', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/products");
+    await page.goto('/products');
   });
 
-  test("complete purchase as guest", async ({ page }) => {
-    await page.getByRole("button", { name: "Add to Cart" }).first().click();
-    await expect(page.getByTestId("cart-count")).toHaveText("1");
-    await page.getByRole("link", { name: "Cart" }).click();
-    await page.getByRole("button", { name: "Checkout" }).click();
-    await page.getByLabel("Email").fill("guest@example.com");
-    await page.getByRole("button", { name: "Pay Now" }).click();
-    await expect(page.getByRole("heading")).toHaveText("Order Confirmed");
+  test('complete purchase as guest', async ({ page }) => {
+    await page.getByRole('button', { name: 'Add to Cart' }).first().click();
+    await expect(page.getByTestId('cart-count')).toHaveText('1');
+    await page.getByRole('link', { name: 'Cart' }).click();
+    await page.getByRole('button', { name: 'Checkout' }).click();
+    await page.getByLabel('Email').fill('guest@example.com');
+    await page.getByRole('button', { name: 'Pay Now' }).click();
+    await expect(page.getByRole('heading')).toHaveText('Order Confirmed');
   });
 });
 ```
 
-## API Mocking en Tests
+## API Mocking in Tests
 
 ```typescript
-test("displays mocked users", async ({ page }) => {
-  await page.route("**/api/users", (route) =>
-    route.fulfill({ status: 200, json: [{ id: 1, name: "Test User" }] })
+test('displays mocked users', async ({ page }) => {
+  await page.route('**/api/users', route =>
+    route.fulfill({ status: 200, json: [{ id: 1, name: 'Test User' }] })
   );
-  await page.goto("/users");
-  await expect(page.getByText("Test User")).toBeVisible();
+  await page.goto('/users');
+  await expect(page.getByText('Test User')).toBeVisible();
 });
 ```
 
-## Tests Visuales
+## Visual Tests
 
 ```typescript
-test("homepage visual", async ({ page }) => {
-  await page.goto("/");
-  await expect(page).toHaveScreenshot("homepage.png");
+test('homepage visual', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveScreenshot('homepage.png');
 });
 
-test("dashboard visual", async ({ page }) => {
-  await page.goto("/dashboard");
-  await expect(page).toHaveScreenshot("dashboard.png", {
+test('dashboard visual', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page).toHaveScreenshot('dashboard.png', {
     fullPage: true,
     maxDiffPixels: 100,
-    animations: "disabled",
-    mask: [page.getByTestId("date")],
+    animations: 'disabled',
+    mask: [page.getByTestId('date')],
   });
 });
 ```
 
-## Tags y Filtrado
+## Tags and Filtering
 
 ```typescript
-// Agregar tags
-test("user login @smoke @auth", async ({ page }) => { ... });
-test("checkout flow @e2e @critical", async ({ page }) => { ... });
+test('user login @smoke @auth', async ({ page }) => {});
+test('checkout flow @e2e @critical', async ({ page }) => {});
 
-test.describe("API tests @api", () => {
-  test("create user", async ({ request }) => { ... });
+test.describe('API tests @api', () => {
+  test('create user', async ({ request }) => {});
 });
 ```
 
@@ -109,35 +113,35 @@ npx playwright test --grep-invert @slow
 npx playwright test --grep "@smoke|@critical"
 ```
 
-## Estructura de Directorios
+## Recommended Directory Structure
 
-```
+```text
 tests/
-├── e2e/                    # End-to-end tests
+├── e2e/
 │   ├── auth.spec.ts
 │   └── checkout.spec.ts
-├── component/              # Component tests
+├── component/
 │   └── Button.spec.tsx
-├── api/                    # API tests
+├── api/
 │   └── users.spec.ts
-├── visual/                 # Visual regression tests
+├── visual/
 │   └── homepage.spec.ts
-├── fixtures/               # Custom fixtures
+├── fixtures/
 │   └── auth.fixture.ts
-└── pages/                  # Page Objects
+└── pages/
     ├── login.page.ts
     └── dashboard.page.ts
 ```
 
-## Anti-patrones
+## Anti-Patterns
 
-| Anti-patrón | Problema | Solución |
+| Anti-pattern | Problem | Better approach |
 |---|---|---|
-| Tests en archivos grandes | Difícil mantenimiento | Dividir por feature, usar POM |
-| Tests que dependen del orden | Frágiles, difíciles de depurar | Tests independientes |
-| Múltiples features en un test | Difícil diagnosticar fallos | Un feature por test |
+| Very large spec files | Hard maintenance | Split by feature, use POM |
+| Order-dependent tests | Flaky, hard to debug | Keep tests independent |
+| Multiple features in one test | Hard to triage failures | One feature per test |
 
-## Inicialización del Proyecto
+## Project Initialization
 
 ```bash
 npm init playwright@latest
