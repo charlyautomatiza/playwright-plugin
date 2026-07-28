@@ -1,16 +1,23 @@
 # playwright-plugin
 
-Multi-skill plugin for Claude Code focused on frontend testing workflows with Playwright.
+Multi-skill plugin for Claude Code or any other Coding Agent focused on frontend testing workflows with Playwright.
 
 This repository is self-contained: each skill includes its own operational instructions and local evidence inside its own references folder.
+
+## Installation
+
+Add the plugin with:
+
+```bash
+npx skills add charlyautomatiza/playwright-plugin
+```
 
 ## Current project structure
 
 | Skill folder | Purpose |
 |--------------|---------|
-| skills/playwright-master/ | Main gateway for cross-capability Playwright workflows (exploration, test generation, debugging, and best-practice audits). |
 | skills/exploratory-testgen/ | Non-invasive exploratory testing and critical flow discovery. |
-| skills/frontend-orchestrator/ | Layered suite orchestration across UI, API/mock, accessibility, and visual coverage. |
+| skills/test-suite-builder/ | Layered suite orchestration across UI, API/mock, accessibility, and visual coverage. |
 | skills/dynamic-mocker/ | Deterministic API and network mocking patterns using route interception and fulfill strategies. |
 | skills/a11y-sentinel/ | Accessibility coverage with axe-core and semantic validation checks. |
 | skills/visual-guard/ | Visual regression strategy using screenshot assertions and deterministic setup. |
@@ -25,14 +32,12 @@ This repository is self-contained: each skill includes its own operational instr
 ## Quick usage
 
 Example prompts:
-- Explore this web app and propose critical user-flow test cases -> exploratory-testgen.
-- Mock /api/users with both 200 and 500 responses -> dynamic-mocker.
-- Build a full suite with UI + API/mock + accessibility + visual checks -> frontend-orchestrator.
-- Audit visual regressions for the dashboard -> visual-guard.
-- Add accessibility checks for checkout -> a11y-sentinel.
-
-Use playwright-master as the default entry point when a request spans multiple capabilities.
+- /exploratory-testgen Explore this web app and propose critical user-flow test cases.
+- /dynamic-mocker Mock /api/users with both 200 and 500 responses.
+- /test-suite-builder Build a full suite with UI + API/mock + accessibility + visual checks.
+- /visual-guard Audit visual regressions for the dashboard.
+- /a11y-sentinel Add accessibility checks for checkout.
 
 ## Status
 
-Organized as a modular, production-oriented skillset for Claude Code.
+Organized as a modular, production-oriented skillset for Claude Code or any other Coding Agent.

@@ -1,0 +1,14 @@
+{
+  "name": "playwright-plugin",
+  "version": "0.1.0",
+  "description": "Claude Code skills bundle for Playwright-driven testing workflows: exploratory discovery, test suite design, deterministic mocking, accessibility checks, and visual regression validation.",
+  "author": {
+    "name": "charlyautomatiza",
+    "url": "https://github.com/charlyautomatiza/playwright-plugin"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/charlyautomatiza/playwright-plugin.git"
+  },
+  "license": "MIT"
+}

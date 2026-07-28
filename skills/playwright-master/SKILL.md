@@ -13,6 +13,14 @@ allowed-tools: Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*)
 
 Self-contained skill. Operational guidance and evidence are in this folder and its local references.
 
+## Code Modification Guardrail
+
+- Never modify application code under test (frontend or backend source code).
+- In on-the-fly mode, do not edit project code files; only generate runtime evidence artifacts.
+- In test-code mode, only create or modify Playwright testing code and related testing artifacts.
+- Allowed edits in test-code mode are limited to Playwright test files, test fixtures/page objects, Playwright config, and testing evidence docs.
+- Do not modify product implementation files (for example: app source, backend source, infrastructure, database scripts, or business logic modules).
+
 ## Prerequisites
 
 Install required dependencies before running examples with imports:
@@ -56,6 +64,17 @@ playwright-cli --raw generate-locator e3
 playwright-cli close
 ```
 
+## Browser Execution Policy
+
+- Before opening the browser, validate whether the target frontend is already reachable.
+- If reachable, do not run any start command and proceed directly.
+- If unreachable, use the frontend start command only as fallback when it is user-approved.
+- Re-check readiness after startup attempt; if still unreachable, stop and report blocker evidence.
+- For interactive browser flows, use Playwright CLI with an external browser window.
+- Default browser: Chrome (`playwright-cli open <url> --browser=chrome`).
+- Fallback only when Chrome is unavailable: Chromium (`--browser=chromium`).
+- Do not use embedded editor/browser tooling unless the user explicitly asks for it.
+
 ## Pillar 1: Website Exploration
 
 ### When to use
@@ -64,14 +83,15 @@ Use this when the user provides a URL and asks to explore key flows, discover st
 
 ### Exploration flow
 
-1. Open target URL with `playwright-cli open <url>` or Playwright MCP.
-2. Explore 3 to 5 critical user flows.
-3. For each flow, document:
+1. Validate target frontend readiness first; only if not reachable, run the approved start command as fallback and re-check readiness.
+2. Open target URL with `playwright-cli open <url> --browser=chrome`.
+3. Explore 3 to 5 critical user flows.
+4. For each flow, document:
    - User interactions (click, fill, submit, navigate).
    - Relevant UI elements with robust locators.
    - Observable outcomes (URL, text, states).
-4. Close browser context with `playwright-cli close`.
-5. Deliver concise findings plus proposed test scenarios.
+5. Close browser context with `playwright-cli close`.
+6. Deliver concise findings plus proposed test scenarios.
 
 ### Exploration commands
 

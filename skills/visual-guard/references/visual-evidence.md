@@ -27,6 +27,13 @@ await expect(page).toHaveScreenshot('dashboard.png', {
 });
 ```
 
+## Native Screenshot Comparison Contract
+
+- Use Playwright's `toHaveScreenshot` matcher to compare the current capture against the baseline.
+- Keep the snapshot file name valid and stable, including the `.png` extension.
+- Use Playwright-generated screenshot artifacts as the authoritative visual evidence.
+- Avoid custom image diff packages or manual pixel comparison scripts when the native matcher is available.
+
 ## Waiting Strategy for UI Readiness
 
 Use concrete state-based waits before capturing screenshots, not arbitrary timeouts:

@@ -8,8 +8,21 @@ allowed-tools: Bash(npx:*) Bash(playwright-cli:*)
 
 Purpose: add reliable visual regression coverage using modern Playwright patterns.
 
+## Code Modification Guardrail
+
+- Never modify application code under test (frontend or backend source code).
+- In on-the-fly mode, do not edit project code files; only generate runtime evidence artifacts.
+- In test-code mode, only create or modify Playwright testing code and related testing artifacts.
+- Allowed edits in test-code mode are limited to Playwright test files, test fixtures/page objects, Playwright config, and testing evidence docs.
+- Do not modify product implementation files (for example: app source, backend source, infrastructure, database scripts, or business logic modules).
+
+For on-the-fly runs without generated test code, always write an evidence report under `docs/visual` and always create or compare against a baseline under `docs/visual/baseline`.
+Evidence must always be embedded in the report as inline Markdown images, including baseline generation runs.
+
 Evidence basis:
 - [references/visual-evidence.md](references/visual-evidence.md)
+- [references/playwright-native-comparison.md](references/playwright-native-comparison.md)
+- [references/baseline-comparison-reporting.md](references/baseline-comparison-reporting.md)
 
 ## Inputs to Confirm
 
@@ -17,6 +30,10 @@ Evidence basis:
 - Browsers and viewport matrix to cover.
 - Tolerance policy (strict vs practical pixel tolerance).
 - Whether baseline snapshots already exist.
+- Target frontend URL to validate before browser execution.
+- Optional frontend start command to use only if preflight fails.
+- Stable identifier prefix for each visual scope (for example `dashboard-overview`).
+- Whether comparison diff artifacts must be generated as files for audit.
 
 ## Prerequisites
 
@@ -34,12 +51,71 @@ npm install -D @playwright/test@latest
 4. Run tests, inspect diffs, and refine selectors or setup.
 5. Document baseline update policy.
 
+## Required Execution Contract
+
+1. Resolve target URL and run preflight readiness check.
+2. Resolve visual scope ID and latest baseline by stable prefix.
+3. Capture current full-page screenshot in deterministic conditions.
+4. Compare current capture with latest baseline when available.
+5. Generate evidence report with embedded images.
+6. Persist new baseline only when policy says update is valid.
+
+Do not finish a run without a report that includes embedded screenshots.
+
+## Playwright-Native Comparison Only
+
+- Use Playwright's screenshot assertions as the comparison engine, primarily `expect(page).toHaveScreenshot(...)`.
+- Use Playwright-generated expected/current/diff artifacts and snapshot files as the source of truth.
+- Do not replace the native matcher with external image diff scripts, buffer comparisons, or ad hoc npm packages.
+- Keep baseline filenames stable and valid, including the `.png` extension and the scope prefix.
+
+## On-the-Fly Runs
+
+- Always generate an evidence report in `docs/visual` for manual or exploratory visual validation runs.
+- The report must state one of these outcomes: `OK`, `NOK`, or `NO BASELINE`.
+- If there is no baseline yet, create it first and record that the run could not be compared until the baseline existed.
+- For future runs, compare screenshots against the existing baseline and record the comparison result in the same evidence report.
+- Store baselines in `docs/visual/baseline` using a stable prefix that identifies the page or component plus a date-time suffix, for example `home-2026-07-29-2215.png` or `dashboard-overview-2026-07-29-2215.png`.
+- Keep the identifier consistent across runs so the baseline can be matched unambiguously to the same page or component.
+- For baseline generation and comparison, capture the whole screen as a maximized viewport rather than a single component. Use a wide viewport such as `1920x1080` and prefer `fullPage: true` for the screenshot assertion.
+- If the visual scope changes materially, create a new baseline entry instead of overwriting an unrelated one.
+- Always embed screenshots inline in the report body. Links-only evidence is not acceptable.
+- For `NO BASELINE`, embed at least the new capture and clearly mark it as the first baseline reference.
+- For `OK` or `NOK`, embed at least:
+  - previous baseline image,
+  - current capture image,
+  - diff image when available.
+- If the comparison reports equality, state it explicitly and still embed previous baseline and current capture.
+- Report files and screenshots must share the same output root under `docs/visual`.
+- Recommended run artifact layout:
+  - Report: `docs/visual/visual-evidence-<scope>-<timestamp>.md`
+  - Run artifacts: `docs/visual/runs/<scope>/<timestamp>/`
+  - Baselines: `docs/visual/baseline/<scope>-<timestamp>.png`
+
+Reference: [references/baseline-comparison-reporting.md](references/baseline-comparison-reporting.md).
+
+## Browser Execution Policy
+
+- Before opening the browser, validate whether the target frontend is already reachable.
+- If reachable, do not run any start command and proceed directly.
+- If unreachable, use the frontend start command only as fallback when it is user-approved.
+- Re-check readiness after startup attempt; if still unreachable, stop and report blocker evidence.
+- For exploratory visual checks, baseline triage, and interactive debugging, use Playwright CLI with an external browser window.
+- Default browser: Chrome (`playwright-cli open <url> --browser=chrome`).
+- Fallback only when Chrome is unavailable: Chromium (`--browser=chromium`).
+- Do not use embedded editor/browser tooling unless the user explicitly asks for it.
+- Prefer repeatable `npx playwright test` visual runs for baseline and comparison over ad hoc scripts.
+- Use ad hoc scripts only when no test harness exists yet, and still follow the same evidence contract.
+
+Reference: [references/preflight-and-recovery.md](references/preflight-and-recovery.md).
+
 ## Canonical Pattern
 
 ```ts
 import { test, expect } from '@playwright/test';
 
 test('dashboard visual baseline @visual', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
@@ -52,9 +128,12 @@ test('dashboard visual baseline @visual', async ({ page }) => {
 ## Determinism Guidelines
 
 - Use stable fixture data or mocking to prevent random content shifts.
-- Use consistent viewport and browser configuration.
+- Use a consistent maximized viewport and browser configuration, for example `1920x1080`.
+- Capture the whole page or the relevant full-screen section, not just a single component.
 - Wait on concrete UI readiness signals, not arbitrary timeouts.
 - Prefer page sections when full-page captures are noisy.
+- Disable animations in screenshot assertions when possible.
+- Freeze volatile UI state (dates, rotating banners, random counters) using mocks or fixtures.
 
 Reference: [references/assertions-waiting.md](references/assertions-waiting.md) for concrete waiting strategies.
 Reference: [references/request-mocking.md](references/request-mocking.md) for stable mocked fixture data.
@@ -66,12 +145,22 @@ When a visual test fails:
 - If intentional, update the baseline through normal Playwright snapshot workflow.
 - If regression, keep baseline and fix the UI or test preconditions.
 
+When execution fails before comparison:
+- Capture blocker evidence (error screenshot, last visible state, and failing step).
+- Document failed precondition or failing endpoint explicitly in the report.
+- Apply one focused fix at a time, then rerun end-to-end.
+
+Reference: [references/preflight-and-recovery.md](references/preflight-and-recovery.md).
+
 ## Quality Rules
 
 - Keep one visual intent per test when possible.
 - Tag visual tests (for example @visual) for selective runs.
 - Avoid CSS-fragile locators in setup steps.
 - Keep tests independent and reproducible.
+- Extract repeated setup and navigation to Page Objects or fixtures.
+- Keep non-trivial mocked/fixture datasets outside spec files (for example `tests/data/*.json` or typed fixture modules).
+- Keep reusable contracts and payload types in dedicated files (for example `tests/types/*.ts`) and import them across tests/fixtures.
 
 ## Execution
 
@@ -85,6 +174,9 @@ Provide:
 - Added or updated visual tests.
 - Scope covered (pages/components).
 - Notes on baseline decisions and expected maintenance points.
+- Evidence report path under `docs/visual`.
+- Baseline path under `docs/visual/baseline` when applicable.
+- Embedded evidence for baseline/current/diff according to outcome (`NO BASELINE`, `OK`, `NOK`).
 
 ## Task References
 
@@ -94,3 +186,10 @@ Provide:
 | Stable mocked fixture data for determinism | [references/request-mocking.md](references/request-mocking.md) |
 | Suite config, @visual tag, and CI setup | [references/test-suite-structure.md](references/test-suite-structure.md) |
 | Page Object Model for reusable setup steps | [references/page-object-model.md](references/page-object-model.md) |
+| Locator strategy and anti-patterns | [references/locators.md](references/locators.md) |
+| Trace captures for failure debugging | [references/tracing.md](references/tracing.md) |
+| Plan -> generate -> heal workflow for robust tests | [references/test-generation.md](references/test-generation.md) |
+| Reusable test data and shared type organization | [references/test-data-and-types.md](references/test-data-and-types.md) |
+| Baseline/current/diff reporting contract with embedded screenshots | [references/baseline-comparison-reporting.md](references/baseline-comparison-reporting.md) |
+| Playwright-native screenshot comparison and naming rules | [references/playwright-native-comparison.md](references/playwright-native-comparison.md) |
+| Preflight checks and failure recovery checklist for visual runs | [references/preflight-and-recovery.md](references/preflight-and-recovery.md) |

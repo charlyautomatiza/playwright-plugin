@@ -6,7 +6,7 @@ This directory is the plugin skillset entry for Claude Code.
 
 - `playwright-master`: gateway skill for multi-capability Playwright workflows.
 - `exploratory-testgen`: non-invasive exploratory testing and flow discovery.
-- `frontend-orchestrator`: layered suite strategy (UI, API/mock, a11y, visual).
+- `test-suite-builder`: layered suite strategy (UI, API/mock, a11y, visual).
 - `dynamic-mocker`: deterministic API/network mocking patterns.
 - `a11y-sentinel`: accessibility checks with axe-core and semantic assertions.
 - `visual-guard`: screenshot regression strategy and baseline management.
