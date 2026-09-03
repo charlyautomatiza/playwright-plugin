@@ -1,0 +1,3 @@
+#!/bin/bash
+set -euo pipefail
+run="${1:-}";selection="${2:-}";source "$(cd "$(dirname "${BASH_SOURCE[0]}")"&&pwd)/lib/runtime.sh";need run-root "$run";need affected-selection "$selection";target=$(node -e "console.log(require('$run/state.json').target_project)");(cd "$target"&&npx playwright test "$selection") >"$run/commands/visual.log" 2>&1||{ visual status "$run" failed 'Run diagnose-visual-instability.sh with captured log';exit 1; }

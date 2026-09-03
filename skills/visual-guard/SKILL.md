@@ -8,6 +8,20 @@ allowed-tools: Bash(npx:*) Bash(playwright-cli:*)
 
 Purpose: add reliable visual regression coverage using modern Playwright patterns.
 
+## Comparison Governance and Evidence
+
+The comparison record writes only under `<target>/docs/visual/runs/<run-id>`, separating stable evidence from decisions that need review. Before capture, invoke `prepare-visual-run.sh <target> <scope> <routes-json> <viewports-json> <baseline-policy>`; undefined inputs block. After visual-code changes, use `check-visual-code.sh <run-root>` with the discovered project quality script. Run the explicit narrow selection through `run-visual-comparison.sh <run-root> <selection>`; it never updates snapshots. Before reporting, call `evaluate-visual-result.sh <run-root> <match|mismatch|no_baseline|execution_error> <cases-json>`; `match`, `mismatch`, and `no_baseline` are reviewable verified outcomes, while technical execution error exits `1`. Only with an explicit approval record may `approve-baseline-update.sh <run-root> <approval-record> <selected-cases-json>` record a baseline update; it does not auto-approve or invoke snapshot updates. Technical instability uses `diagnose-visual-instability.sh <run-root>` to preserve evidence and next action. Exit codes: `0` continue, `1` verification failure, `2` missing input/readiness/approval, `3` stale state, `4` cleanup failure, `5` invalid state. Non-zero gates block delivery.
+
+## Session state and evidence contract
+
+Keep a visual ledger in the output tree, for example `docs/visual/progress.md`, recording the visual scopes checked, baseline status, current comparison result, and any follow-up review required. This preserves continuity between runs and lets the next session know whether a given screen is stable, needs review, or is waiting for a baseline refresh.
+
+The visual workflow remains anchored to the actual comparison process:, select high-value checkpoints, stabilize the viewport and output conditions, compare the current capture with the latest baseline, and record the final status in the report. The skill is a regression and evidence workflow, not a broad application change task.
+
+The completion gate is operational: only declare success once the screenshot or comparison command has actually run and the generated artifacts are present under the visual output root. The report must carry the final status (`OK`, `NOK`, or `NO BASELINE`) along with the baseline/current/diff evidence.
+
+Stay within the task boundary: explicit scopes, deterministic rendering, no product code changes, and a final decision that tells the next session whether the baseline is stable or needs review. No product source code is changed.
+
 ## Code Modification Guardrail
 
 - Never modify application code under test (frontend or backend source code).

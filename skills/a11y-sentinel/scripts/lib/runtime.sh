@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+need(){ [[ -n "${2:-}" ]]||{ echo "ERROR: missing $1" >&2;exit 5;}; }
+a11y(){ node - "$@" <<'NODE'
+const fs=require('node:fs'),path=require('node:path'),[op,...a]=process.argv.slice(2),w=(f,x)=>fs.writeFileSync(f,JSON.stringify(x,null,2));if(op==='init'){const[t,scope,routes,rules]=a,root=path.resolve(t,'docs/a11y');if(!fs.existsSync(t))process.exit(2);fs.mkdirSync(root,{recursive:true});const id=`${Date.now()}-${scope}`,r=path.join(root,'runs',id);fs.mkdirSync(path.join(r,'artifacts'),{recursive:true});fs.mkdirSync(path.join(r,'commands'),{recursive:true});const now=new Date().toISOString(),s={schema_version:1,skill:'a11y-sentinel',run_id:id,status:'running',started_at:now,updated_at:now,target_project:path.resolve(t),scope:{name:scope,routes:JSON.parse(routes)},inputs:{rules:JSON.parse(rules)},commands:[],artifacts:['artifacts/audit-manifest.json'],result:null,blockers:[],cleanup:{required:false,status:'not_applicable'},next_action:'Collect Axe results'};w(path.join(r,'state.json'),s);w(path.join(r,'artifacts/audit-manifest.json'),{routes:s.scope.routes,rules:s.inputs.rules});w(path.join(root,'latest.json'),{run_id:id});console.log(r)}else{const[r]=a,f=path.join(r,'state.json'),s=JSON.parse(fs.readFileSync(f));if(op==='results'){const[,findings]=a;const x=JSON.parse(findings);w(path.join(r,'artifacts/findings.json'),x);s.artifacts.push('artifacts/findings.json');s.result={findings:x}}if(op==='status'){const[,status,next]=a;s.status=status;s.next_action=next}s.updated_at=new Date().toISOString();w(f,s)}
+NODE
+}

@@ -8,6 +8,32 @@ allowed-tools: Bash(playwright-cli:*)
 
 Purpose: run project-agnostic exploratory functional testing with evidence, without changing source code or infrastructure.
 
+## Exploration Record and Evidence Gates
+
+Treat the run record as the continuity layer for an approved exploration: commands run from the target project and write only to `<output>/runs/<run-id>/` plus `<output>/latest.json`. Resolve the skill root before invoking commands.
+
+1. After explicit plan approval, run `scripts/prepare-exploration.sh <target-project> <url> <plan-id> <scope> [output-root]`. It creates a `planned` record, checks `playwright-cli` and readiness, then transitions to `running`; exit `2` blocks for missing inputs/tools/readiness and exit `3` blocks for stale scope state.
+2. After every meaningful browser action, run `scripts/record-exploration-step.sh <run-root> <flow-id> <action> <verified|blocked|deferred> [artifact-relative-to-run]`. It appends the ordered ledger; invalid IDs, status, or artifacts exit `5` and block continuation.
+3. Before delivery, write `<run-root>/report.md` and run `scripts/validate-exploration-evidence.sh <run-root>`. Exit `0` transitions to `verified`; exit `1` records failed flow evidence and exit `2` records a report blocker.
+4. For interrupted or failed work, run `scripts/resume-exploration.sh <run-root>`. It preserves observations and moves `blocked` or `failed` back to `running` with the exact next action. Do not restart or delete prior evidence.
+5. After verified evidence and handoff, transition the state to `complete` with `scripts/lib/run-state.sh`'s `update_state <run-root> complete "Handoff recorded"`; cleanup is required and is completed by evidence validation.
+
+Exit codes are consistent: `0` continue, `1` verification failed, `2` missing readiness/input, `3` stale run, `4` cleanup failure, `5` invalid usage or state. Any non-zero mandatory gate stops delivery.
+
+## Session continuity and completion gate
+
+Keep a lightweight state ledger in the chosen report directory, for example `docs/testing/progress.md`, with the same structure each run:
+- Done: flows checked and approved.
+- In progress: flows currently being validated or re-tested.
+- Pending: flows not yet executed or waiting for approval.
+- Blockers: environment or access issues that stopped execution.
+
+This lets a later session continue from evidence instead of rediscovering the same app surface from zero.
+
+Before claiming the exploratory pass is complete, execute the relevant browser or test command and document the actual result in the report. For CLI-first runs, record the command used and the observable outcome. For test-code mode, keep the real pass/fail output as evidence. A flow without captured evidence is not complete.
+
+The skill should stay within its explicit scope: confirm target URL and scope, require approval before execution, execute only approved flows, document evidence in the same output root, and never modify product source code. No product source code is changed.
+
 ## Code Modification Guardrail
 
 - Never modify application code under test (frontend or backend source code).

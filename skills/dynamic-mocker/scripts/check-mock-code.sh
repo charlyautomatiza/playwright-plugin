@@ -1,0 +1,3 @@
+#!/bin/bash
+set -euo pipefail
+run="${1:-}";source "$(cd "$(dirname "${BASH_SOURCE[0]}")"&&pwd)/lib/runtime.sh";need run-root "$run";mode=$(node -e "console.log(require('$run/state.json').inputs.mode)");[[ "$mode" == code ]]||exit 0;target=$(node -e "console.log(require('$run/state.json').target_project)");script=$(node -e "const s=require('$target/package.json').scripts||{};console.log(s.lint?'lint':s.typecheck?'typecheck':'')")||exit 2;[[ -n "$script" ]]||exit 2;(cd "$target"&&npm run "$script") >"$run/commands/quality.log" 2>&1||{ mock_state status "$run" failed 'Fix mock code quality failure';exit 1; }

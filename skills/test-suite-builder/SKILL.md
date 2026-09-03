@@ -8,6 +8,28 @@ allowed-tools: Bash(npx:*) Bash(npm:*) Bash(playwright-cli:*)
 
 Purpose: produce scalable, maintainable frontend test suites that cover UI, API, accessibility, and visual behavior together.
 
+## Suite Execution and Evidence
+
+Resolve this skill's root and use the following checkpoints to make each suite change inspectable and repeatable. State and logs live only in `<target>/docs/testing/suite-builder/runs/<run-id>/`; `latest.json` detects an unreconciled scope and exits `3`.
+
+1. Before finalizing coverage, call `scripts/inspect-suite-target.sh <target> <layers> [scope]`. It discovers package metadata, scripts, layout and Playwright config, creates a `running` run, and writes a capability manifest. Missing target/config exits `2` and blocks work.
+2. After each generated layer, call `scripts/register-suite-change.sh <run-root> <layer> <files-json> <coverage-ids-json> <selection>`. It writes the coverage matrix and rejects out-of-scope files with exit `1`.
+3. Before testing generated code, call `scripts/check-generated-suite.sh <run-root>`. It executes only discovered package scripts and records log/exit-code attempts; failure exits `1` and moves the run to `failed`.
+4. In the execution loop and final gate, call `scripts/run-affected-suite.sh <run-root> <affected-selection>`. It runs the explicit narrow selection, rejects zero-test execution, and only transitions to `verified` on exit `0`.
+5. On a quality or test failure, call `scripts/diagnose-suite-failure.sh <run-root> <command-name>` before editing. It preserves the command evidence and writes an exact retry action.
+
+All scripts use `0` for completion, `1` verification failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, and `5` invalid usage/state. Non-zero gates block delivery; after verified handoff, set the record to `complete` rather than overwriting failed runs.
+
+## Session continuity and execution discipline
+
+Maintain a lightweight coverage ledger in the suite output area, for example `docs/testing/progress.md` or a project-local progress file next to the generated specs. Record which layers are planned, implemented, currently failing, and still pending review. This is not a generic status doc; it is the working memory for the suite as it evolves across sessions.
+
+The orchestration order stays explicit in the workflow, but the intent is to keep the suite stable and inspectable: inspect the app, plan the layer coverage, generate the right tests, heal failures with real evidence, and then confirm the chosen layer with a real Playwright run before closing the task.
+
+The completion gate is operational: before declaring success, run the relevant Playwright command for the affected layer or spec, capture the real result, and keep it in the deliverable. A filtered execution such as `npx playwright test --grep @smoke` is acceptable when it matches the task scope; an unrun or skipped verification step is not completion.
+
+Keep the scope crisp: coverage must be explicit, test-only changes remain in the allowed edit set, product implementation files stay untouched, and every run ends with a clear summary of the next risk or follow-up item. No product source code is changed.
+
 ## Code Modification Guardrail
 
 - Never modify application code under test (frontend or backend source code).

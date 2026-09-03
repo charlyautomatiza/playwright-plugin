@@ -1,0 +1,3 @@
+#!/bin/bash
+set -euo pipefail
+run="${1:-}";classification="${2:-}";cases="${3:-}";source "$(cd "$(dirname "${BASH_SOURCE[0]}")"&&pwd)/lib/runtime.sh";need run-root "$run";need classification "$classification";need cases-json "$cases";[[ "$classification" =~ ^(match|mismatch|no_baseline|execution_error)$ ]]||exit 5;[[ "$classification" != execution_error ]]||{ visual result "$run" "$classification" "$cases";exit 1; };visual result "$run" "$classification" "$cases";visual status "$run" verified 'Record review outcome and handoff'

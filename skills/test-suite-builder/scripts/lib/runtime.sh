@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+
+need() { [[ -n "${2:-}" ]] || { echo "ERROR: missing $1" >&2; exit 5; }; }
+state() { node - "$@" <<'NODE'
+const fs=require('node:fs'),path=require('node:path');const [op,...args]=process.argv.slice(2);
+const write=(f,x)=>fs.writeFileSync(f,JSON.stringify(x,null,2));
+if(op==='init'){const [target,scope,output]=args,root=path.resolve(target,output);if(!fs.existsSync(target)||!root.startsWith(path.resolve(target)+path.sep))process.exit(5);fs.mkdirSync(root,{recursive:true});const latest=path.join(root,'latest.json');if(fs.existsSync(latest)){const l=JSON.parse(fs.readFileSync(latest));const p=path.join(root,'runs',l.run_id,'state.json');if(fs.existsSync(p)){const s=JSON.parse(fs.readFileSync(p));if(s.scope.name===scope&&s.status!=='complete')process.exit(3)}}const id=`${new Date().toISOString().replace(/[-:.]/g,'').replace('Z','Z')}-${scope.replace(/[^\w-]/g,'-')}`,dir=path.join(root,'runs',id);fs.mkdirSync(path.join(dir,'commands'),{recursive:true});fs.mkdirSync(path.join(dir,'artifacts'),{recursive:true});const now=new Date().toISOString();write(path.join(dir,'state.json'),{schema_version:1,skill:'test-suite-builder',run_id:id,status:'running',started_at:now,updated_at:now,target_project:path.resolve(target),scope:{name:scope,coverage:[]},inputs:{output_root:output},commands:[],artifacts:[],result:null,blockers:[],cleanup:{required:false,status:'not_applicable'},next_action:'Register generated changes'});write(latest,{run_id:id,state:path.relative(root,path.join(dir,'state.json'))});console.log(dir);}
+else {const [root]=args,f=path.join(root,'state.json');if(!fs.existsSync(f))process.exit(5);const s=JSON.parse(fs.readFileSync(f));if(op==='change'){const[,layer,files,coverage,selection]=args;s.scope.coverage.push({layer,files:JSON.parse(files),coverage_ids:JSON.parse(coverage),selection});s.artifacts.push('artifacts/coverage-matrix.json');write(path.join(root,'artifacts/coverage-matrix.json'),s.scope.coverage)}if(op==='command'){const[,name,command,code,log]=args;s.commands.push({name,command,started_at:new Date().toISOString(),finished_at:new Date().toISOString(),exit_code:Number(code),log})}if(op==='status'){const[,status,next]=args;s.status=status;s.next_action=next} s.updated_at=new Date().toISOString();write(f,s);}
+NODE
+}
+
+manifest() { node - "$1" "$2" <<'NODE'
+const fs=require('node:fs'),path=require('node:path');const [root,target]=process.argv.slice(2),pkg=JSON.parse(fs.readFileSync(path.join(target,'package.json'))),scripts=pkg.scripts||{};const command=(names)=>names.map(n=>scripts[n]&&`${n}`).find(Boolean)||null;const output={package_manager:fs.existsSync(path.join(target,'pnpm-lock.yaml'))?'pnpm':fs.existsSync(path.join(target,'yarn.lock'))?'yarn':'npm',playwright_config:['playwright.config.ts','playwright.config.js','playwright.config.mts'].find(x=>fs.existsSync(path.join(target,x)))||null,test_directories:['tests','test','e2e'].filter(x=>fs.existsSync(path.join(target,x))),lint_script:command(['lint','eslint']),typecheck_script:command(['typecheck','type-check','check-types','tsc'])};fs.writeFileSync(path.join(root,'artifacts','capability-manifest.json'),JSON.stringify(output,null,2));if(!output.playwright_config)process.exit(2);
+NODE
+}

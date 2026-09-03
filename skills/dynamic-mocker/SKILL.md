@@ -8,6 +8,20 @@ allowed-tools: Bash(npx:*) Bash(playwright-cli:*)
 
 Purpose: enable realistic frontend test scenarios when APIs are unavailable, unstable, or intentionally simulated.
 
+## Scenario Control and Proof
+
+Run these local scripts from the resolved skill root so a simulated response remains attributable to one scenario, one observed request, and one cleanup outcome. State persists only under `<target>/docs/mocking/runs/<run-id>`. After inputs are confirmed, call `validate-mock-scenario.sh <target> <scope> <pattern> <intent> <cli|code> <cleanup-strategy>`; missing/safe-invalid inputs block with `2`/`5`, and stale state exits `3`. During exercise call `capture-mock-exercise.sh <run-root> <request-evidence> <ui-evidence>`; both evidence files must be current-run artifacts. In code mode call `check-mock-code.sh <run-root>` after edits. Before reporting call `verify-mock-outcome.sh <run-root>`; no route hit or UI evidence exits `1`. Always call `cleanup-mock-session.sh <run-root> <route-unroute-or-isolation-proof>`; cleanup failure exits `4`, otherwise it transitions to `verified`. On failure call `diagnose-mock-failure.sh <run-root>` to preserve the scenario and write the exact retry action. Exit codes are `0` continue, `1` domain failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid usage/state; every non-zero gate blocks completion.
+
+## Session state and cleanup discipline
+
+Keep a compact mock ledger under the chosen output root, for example `docs/mocking/progress.md`, with the endpoint pattern, simulated intent, current status, and any cleanup needed. This is the working memory that keeps mock scenarios reproducible across sessions and prevents leaked routes from silently affecting later work.
+
+The implementation order remains goal-driven: confirm the intent, choose the path (CLI-first or test-code), apply the route interception, verify the resulting UI behavior, and document the outcome. The conversation should capture not only the mock payload but also the exact user-visible state the mock is meant to validate.
+
+The success gate is execution-based: the mock only counts as valid once the relevant Playwright run or CLI validation proves the UI behavior under that response. Record the actual command result and keep it in the report. An unchecked mock is just a hypothesis, not a delivered scenario.
+
+Stay within the intended scope: mocked routes, simulated intents, and UI validation only; no product code changes, explicit cleanup guidance for each scenario, and a final report that tells the next session what is already validated and what remains open. No product source code is changed.
+
 ## Code Modification Guardrail
 
 - Never modify application code under test (frontend or backend source code).

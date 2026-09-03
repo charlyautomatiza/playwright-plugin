@@ -1,0 +1,3 @@
+#!/bin/bash
+set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")"&&pwd)/lib/runtime.sh"; target="${1:-}"; scope="${2:-}"; pattern="${3:-}"; intent="${4:-}"; mode="${5:-}"; cleanup="${6:-}"; need target "$target";need scope "$scope";need endpoint-pattern "$pattern";need intent "$intent";need mode "$mode";need cleanup-strategy "$cleanup";[[ "$mode" == cli || "$mode" == code ]]||exit 5;[[ "$pattern" == *'*'* || "$pattern" == http* ]]||exit 5;mock_state init "$target" "$scope" "$pattern" "$intent" "$mode"

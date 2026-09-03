@@ -8,6 +8,20 @@ allowed-tools: Bash(npx:*) Bash(playwright-cli:*)
 
 Purpose: enforce accessibility quality as a first-class testing layer in Playwright workflows.
 
+## Audit Evidence and Decision Rules
+
+All audit state is local to `<target>/docs/a11y/runs/<run-id>`, so findings and technical failures remain distinguishable. Before checks, run `prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json>`; it writes a manifest and blocks missing inputs with exit `2`. After real Axe execution, run `collect-a11y-results.sh <run-root> <findings-json>`; each finding must include route, rule, impact, and target. Run `check-a11y-code.sh <run-root>` after generated or changed test code, using only an available target quality script. Before delivery run `evaluate-a11y-audit.sh <run-root>`: all routes must be scanned; it marks either `pass` or reviewable `violations_found` as verified, while execution errors remain blocking. Only technical failures call `diagnose-a11y-execution.sh <run-root>`, which records exact diagnostic next work. Exit semantics are `0` continue, `1` verification failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid state; no non-zero gate may be delivered as an accessibility finding.
+
+## Session continuity and evidence requirements
+
+Keep the audit trail lightweight but stable: a small progress file in the chosen output path, for example `docs/a11y/progress.md`, recording the routes audited, current violations, accepted risks, and pending remediation. This keeps the review coherent across sessions and prevents repeated rechecks of the same flows without a memory of prior results.
+
+The workflow remains anchored to accessibility intent: identify critical journeys, run the axe checks, inspect semantic structure and keyboard flow, and then summarize only actionable failure modes. The goal is quality evidence, not generic exploration.
+
+Before closing a route or a full audit, execute the a11y run and keep the actual result in the output. Accessibility claims are only valid when the scan has been run and the summary reflects the real output. A skipped or unrun scan is not a completion signal.
+
+Stay within the skill boundary: critical routes only, test or audit artifacts only, no product source changes, and a final summary that classifies issues by severity and next remediation step. No product source code is changed.
+
 ## Code Modification Guardrail
 
 - Never modify application code under test (frontend or backend source code).
