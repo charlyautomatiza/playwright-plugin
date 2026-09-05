@@ -18,6 +18,12 @@ Keep a compact mock ledger under the chosen output root, for example `docs/mocki
 
 The implementation order remains goal-driven: confirm the intent, choose the path (CLI-first or test-code), apply the route interception, verify the resulting UI behavior, and document the outcome. The conversation should capture not only the mock payload but also the exact user-visible state the mock is meant to validate.
 
+If a verified exploratory handoff exists, it may be used as secondary context before designing fixtures or mocks, but only after the current target app and network behavior are inspected again. The handoff cannot substitute for live route analysis, current Playwright config, or the mock validation itself. A discarded or stale handoff is ignored without blocking the mock workflow.
+
+### Optional exploratory handoff
+
+`inspect-exploration-handoff.sh <target-project> [scope]` is a read-only check for a terminal exploratory run with a valid, same-project handoff and existing in-run artifacts. It returns `used`, `not_found`, `ignored`, or `partially_used` and never mutates the producer evidence. Use it only to prime the mock plan; the actual network patterns still come from the current app under test.
+
 The success gate is execution-based: the mock only counts as valid once the relevant Playwright run or CLI validation proves the UI behavior under that response. Record the actual command result and keep it in the report. An unchecked mock is just a hypothesis, not a delivered scenario.
 
 Stay within the intended scope: mocked routes, simulated intents, and UI validation only; no product code changes, explicit cleanup guidance for each scenario, and a final report that tells the next session what is already validated and what remains open. No product source code is changed.

@@ -14,9 +14,9 @@ Treat the run record as the continuity layer for an approved exploration: comman
 
 1. After explicit plan approval, run `scripts/prepare-exploration.sh <target-project> <url> <plan-id> <scope> [output-root]`. It creates a `planned` record, checks `playwright-cli` and readiness, then transitions to `running`; exit `2` blocks for missing inputs/tools/readiness and exit `3` blocks for stale scope state.
 2. After every meaningful browser action, run `scripts/record-exploration-step.sh <run-root> <flow-id> <action> <verified|blocked|deferred> [artifact-relative-to-run]`. It appends the ordered ledger; invalid IDs, status, or artifacts exit `5` and block continuation.
-3. Before delivery, write `<run-root>/report.md` and run `scripts/validate-exploration-evidence.sh <run-root>`. Exit `0` transitions to `verified`; exit `1` records failed flow evidence and exit `2` records a report blocker.
+3. Before delivery, write `<run-root>/report.md` and run `scripts/validate-exploration-evidence.sh <run-root>`. Exit `0` transitions to `verified` and atomically emits `<run-root>/handoff.json`; exit `1` records failed flow evidence and exit `2` records a report blocker.
 4. For interrupted or failed work, run `scripts/resume-exploration.sh <run-root>`. It preserves observations and moves `blocked` or `failed` back to `running` with the exact next action. Do not restart or delete prior evidence.
-5. After verified evidence and handoff, transition the state to `complete` with `scripts/lib/run-state.sh`'s `update_state <run-root> complete "Handoff recorded"`; cleanup is required and is completed by evidence validation.
+5. After verified evidence and handoff, transition the state to `complete` with `scripts/lib/run-state.sh`'s `update_state <run-root> complete "Handoff recorded and available as secondary evidence"`; cleanup is required and is completed by evidence validation.
 
 Exit codes are consistent: `0` continue, `1` verification failed, `2` missing readiness/input, `3` stale run, `4` cleanup failure, `5` invalid usage or state. Any non-zero mandatory gate stops delivery.
 
@@ -30,9 +30,40 @@ Keep a lightweight state ledger in the chosen report directory, for example `doc
 
 This lets a later session continue from evidence instead of rediscovering the same app surface from zero.
 
+Verified exploratory runs publish a secondary handoff contract in `docs/testing/runs/<run-id>/handoff.json` as part of evidence validation. This file is read-only for consumers and limited to a factual summary of validated observations. It is not a source of truth and must never replace the current project code, live runtime behavior, or the consumer skill's own verification. Consumers must check the current target before trusting any reused flow or artifact.
+
 Before claiming the exploratory pass is complete, execute the relevant browser or test command and document the actual result in the report. For CLI-first runs, record the command used and the observable outcome. For test-code mode, keep the real pass/fail output as evidence. A flow without captured evidence is not complete.
 
 The skill should stay within its explicit scope: confirm target URL and scope, require approval before execution, execute only approved flows, document evidence in the same output root, and never modify product source code. No product source code is changed.
+
+## Handoff contract
+
+When a run reaches `verified`, `validate-exploration-evidence.sh` emits `handoff.json` with this minimal schema:
+
+```json
+{
+  "schema_version": 1,
+  "producer": "exploratory-testgen",
+  "run_id": "20260905T000000Z-checkout",
+  "captured_at": "2026-09-05T00:00:00.000Z",
+  "target_project": "/absolute/path/to/project",
+  "exploration_scope": "checkout",
+  "source_status": "verified",
+  "flows": [
+    {
+      "id": "checkout-submit",
+      "result": "verified",
+      "actions": ["navigate", "submit"],
+      "artifacts": ["artifacts/checkout-success.png"],
+      "observations": ["visible user-facing state recorded in report"]
+    }
+  ]
+}
+```
+
+The handoff excludes credentials, tokens, full payloads, and invented selectors. Artifact paths are resolved relative to the run root only; consumers must treat them as secondary evidence and validate them again against the current target before reuse.
+
+Execution reference (bundled in this skill): [references/exploration.md](references/exploration.md) and [references/handoff-contract.md](references/handoff-contract.md)
 
 ## Code Modification Guardrail
 

@@ -16,11 +16,17 @@ All audit state is local to `<target>/docs/a11y/runs/<run-id>`, so findings and 
 
 Keep the audit trail lightweight but stable: a small progress file in the chosen output path, for example `docs/a11y/progress.md`, recording the routes audited, current violations, accepted risks, and pending remediation. This keeps the review coherent across sessions and prevents repeated rechecks of the same flows without a memory of prior results.
 
-The workflow remains anchored to accessibility intent: identify critical journeys, run the axe checks, inspect semantic structure and keyboard flow, and then summarize only actionable failure modes. The goal is quality evidence, not generic exploration.
+If a verified exploratory handoff exists, it can provide secondary route context before the a11y audit begins, but it may not replace the live semantic inspection of the current page, keyboard traversal, or the actual axe scan. The a11y check must still run against the current target and the result must be based on the current DOM. Discard any handoff that is stale, scoped differently, or contradictory to the app's current structure.
+
+The workflow remains anchored to accessibility intent: identify critical journeys, optionally reconcile with a valid exploratory handoff, run the axe checks, inspect semantic structure and keyboard flow, and then summarize only actionable failure modes. The goal is quality evidence, not generic exploration.
 
 Before closing a route or a full audit, execute the a11y run and keep the actual result in the output. Accessibility claims are only valid when the scan has been run and the summary reflects the real output. A skipped or unrun scan is not a completion signal.
 
 Stay within the skill boundary: critical routes only, test or audit artifacts only, no product source changes, and a final summary that classifies issues by severity and next remediation step. No product source code is changed.
+
+### Optional exploratory handoff
+
+`inspect-exploration-handoff.sh <target-project> [scope]` is a read-only check for a terminal exploratory run with a valid, same-project handoff and existing in-run artifacts. It returns `used`, `not_found`, `ignored`, or `partially_used` and never writes to producer files. Treat it as secondary context only; the a11y audit still depends on the current page accessibility tree and axe output.
 
 ## Code Modification Guardrail
 

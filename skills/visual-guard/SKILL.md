@@ -16,11 +16,17 @@ The comparison record writes only under `<target>/docs/visual/runs/<run-id>`, se
 
 Keep a visual ledger in the output tree, for example `docs/visual/progress.md`, recording the visual scopes checked, baseline status, current comparison result, and any follow-up review required. This preserves continuity between runs and lets the next session know whether a given screen is stable, needs review, or is waiting for a baseline refresh.
 
-The visual workflow remains anchored to the actual comparison process:, select high-value checkpoints, stabilize the viewport and output conditions, compare the current capture with the latest baseline, and record the final status in the report. The skill is a regression and evidence workflow, not a broad application change task.
+Optional exploratory evidence may be consulted before a visual comparison begins, but only as secondary context. If a handoff conflicts with the current route, viewport, or rendering state, the current app state wins and the handoff is ignored. The visual check still relies on the live screenshot, the current baseline, and the actual comparison output.
+
+The visual workflow remains anchored to the actual comparison process:, select high-value checkpoints, optionally reconcile with a valid exploratory handoff, stabilize the viewport and output conditions, compare the current capture with the latest baseline, and record the final status in the report. The skill is a regression and evidence workflow, not a broad application change task.
 
 The completion gate is operational: only declare success once the screenshot or comparison command has actually run and the generated artifacts are present under the visual output root. The report must carry the final status (`OK`, `NOK`, or `NO BASELINE`) along with the baseline/current/diff evidence.
 
 Stay within the task boundary: explicit scopes, deterministic rendering, no product code changes, and a final decision that tells the next session whether the baseline is stable or needs review. No product source code is changed.
+
+### Optional exploratory handoff
+
+`inspect-exploration-handoff.sh <target-project> [scope]` is a read-only check for a terminal exploratory run with a valid, same-project handoff and existing in-run artifacts. It returns `used`, `not_found`, `ignored`, or `partially_used` and never writes to producer files. Use it only to confirm route viability or screen intent; the actual visual comparison remains based on the current target and its live baseline state.
 
 ## Code Modification Guardrail
 
