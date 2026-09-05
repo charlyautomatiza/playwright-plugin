@@ -64,14 +64,22 @@ npm install -D @playwright/test@latest
 
 ## Workflow
 
-1. Map the user scenario to concrete intercept rules.
-2. Choose scope:
+1. Confirm whether the user explicitly requested mocking; if not, default to real data and do not intercept the network.
+2. Map the user scenario to concrete intercept rules only after approval.
+3. Choose scope:
 - Interactive debugging via CLI route/unroute, or
 - Test file implementation with page.route.
-3. Implement mocks by intent.
-4. For exploratory mocking without code, execute the flow and capture evidence.
-5. Add assertions that prove UI behavior under mocked responses when tests are implemented.
-6. Provide cleanup guidance so mocks do not leak across tests.
+4. Implement mocks by intent.
+5. For exploratory mocking without code, execute the flow and capture evidence.
+6. Add assertions that prove UI behavior under mocked responses when tests are implemented.
+7. Provide cleanup guidance so mocks do not leak across tests.
+
+## Data Strategy
+
+- Default is real application data. Do not intercept network requests unless the user explicitly requested mocking for that scenario.
+- If a mock is required, document why the real path is not feasible and why the mocked path is the minimum necessary contract under test.
+- Never mock authentication or primary domain endpoints just to make a scenario deterministic.
+- A scenario whose subject under test is fully mocked provides no product signal — do not ship it.
 
 ## Browser Execution Policy
 

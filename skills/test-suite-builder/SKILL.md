@@ -12,13 +12,34 @@ Purpose: produce scalable, maintainable frontend test suites that cover UI, API,
 
 Resolve this skill's root and use the following checkpoints to make each suite change inspectable and repeatable. State and logs live only in `<target>/docs/testing/suite-builder/runs/<run-id>/`; `latest.json` detects an unreconciled scope and exits `3`.
 
-1. Before finalizing coverage, call `scripts/inspect-suite-target.sh <target> <layers> [scope]`. It discovers package metadata, scripts, layout and Playwright config, creates a `running` run, and writes a capability manifest. Missing target/config exits `2` and blocks work.
-2. After each generated layer, call `scripts/register-suite-change.sh <run-root> <layer> <files-json> <coverage-ids-json> <selection>`. It writes the coverage matrix and rejects out-of-scope files with exit `1`.
-3. Before testing generated code, call `scripts/check-generated-suite.sh <run-root>`. It executes only discovered package scripts and records log/exit-code attempts; failure exits `1` and moves the run to `failed`.
-4. In the execution loop and final gate, call `scripts/run-affected-suite.sh <run-root> <affected-selection>`. It runs the explicit narrow selection, rejects zero-test execution, and only transitions to `verified` on exit `0`.
-5. On a quality or test failure, call `scripts/diagnose-suite-failure.sh <run-root> <command-name>` before editing. It preserves the command evidence and writes an exact retry action.
+1. Before any file creation or modification, call `scripts/prepare-suite-plan.sh <target> <plan-id> <scope> <layers-json> <data-strategy>` and wait for explicit human approval. A run without `approved` state is blocked with exit `2`.
+2. After approval, call `scripts/inspect-suite-target.sh <target> <layers> [scope]`. It discovers package metadata, scripts, layout and Playwright config, creates a `planned`/`approved` run, and writes a capability manifest. Missing target/config exits `2` and blocks work.
+3. After each generated layer, call `scripts/register-suite-change.sh <run-root> <layer> <files-json> <coverage-ids-json> <selection>`. It writes the coverage matrix and rejects out-of-scope files with exit `1`.
+3-bis. Before testing generated code, call `scripts/audit-generated-suite.sh <run-root>`. It fails with exit `1` when a layer is duplicated, a mock leaks into `tests/pages`, credentials are inlined, accessibility filters drop `serious`, snapshot updates are unapproved, or the code contains layers not in the approved plan.
+4. Then call `scripts/check-generated-suite.sh <run-root>`. It executes only discovered package scripts and records log/exit-code attempts; failure exits `1` and moves the run to `failed`.
+5. In the execution loop and final gate, call `scripts/run-affected-suite.sh <run-root> <affected-selection>`. It runs the explicit narrow selection, generates the standard Playwright HTML report under `<target>/playwright-report/index.html`, rejects zero-test execution, and only transitions to `verified` on exit `0`.
+6. On a quality or test failure, call `scripts/diagnose-suite-failure.sh <run-root> <command-name>` before editing. It preserves the command evidence, includes the HTML report path when present, and writes an exact retry action.
 
 All scripts use `0` for completion, `1` verification failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, and `5` invalid usage/state. Non-zero gates block delivery; after verified handoff, set the record to `complete` rather than overwriting failed runs.
+
+## Plan Gate (mandatory)
+
+The first output of this skill is always a proposal, never code. The skill must wait for explicit acceptance before creating or editing any file under `tests/**`, `pages/**`, `fixtures/**`, `mocks/**`, or `data/**`.
+
+```md
+## Suite Plan
+- Flow(s): <flows and criticality>
+- Layers proposed: <ui | api | a11y | visual | performance | security> (+ reason for each)
+- Layers excluded: <list + reason>
+- Data strategy: real-data (default) | mocked (only if user requested it) + endpoints affected
+- Files to create/modify: <exact file paths>
+- Open questions: <list or "none">
+```
+
+Rules:
+- If the user does not approve the plan, the run stays `planned` and no files are written.
+- Rejection returns the skill to inspection; it does not turn into a cosmetic re-plan.
+- `visual` and `a11y` are optional layers, not forced bundles.
 
 ## Session continuity and execution discipline
 
@@ -66,17 +87,18 @@ Evidence basis:
 
 ## Orchestration Workflow
 
-1. Plan coverage by risk and business criticality.
-2. Generate tests flow-by-flow using real browser actions before finalizing code.
-3. Compose six layers:
-- Web UI behavior tests.
-- API interaction and mocking tests.
-- Accessibility tests with axe-core.
-- Visual regression tests with toHaveScreenshot.
-- Performance baseline checks (Core Web Vitals metrics).
-- Security boundary checks (XSS resistance, auth session expiry).
-4. Apply healing loop for failures using snapshot, console, request diagnostics, and tracing.
-5. Deliver suite summary and execution commands.
+1. Produce the plan gate and wait for explicit approval.
+2. Plan coverage by risk and business criticality.
+3. Generate tests flow-by-flow using real browser actions before finalizing code.
+4. Compose layers as a negotiated menu, not a mandatory bundle:
+- Web UI behavior tests (default when the user does not specify other layers).
+- API interaction and mocking tests only when a scenario explicitly requires it.
+- Accessibility tests with axe-core only when requested or approved.
+- Visual regression tests with toHaveScreenshot only when the user accepts the baseline policy.
+- Performance baseline checks only when requested.
+- Security boundary checks only when requested.
+5. Apply healing loop for failures using snapshot, console, request diagnostics, and tracing.
+6. Deliver suite summary, exact commands, and the HTML evidence path.
 
 ## Browser Execution Policy
 
@@ -97,12 +119,31 @@ Evidence basis:
 - Use test.describe for logical grouping.
 - Use shared fixtures where available.
 - Always generate Page Object Model abstractions for repeated flows and selectors.
-- Keep Page Objects under tests/pages.
+- Keep Page Objects under `tests/pages`.
 - Keep non-trivial fixture data outside spec files using typed TypeScript modules (`tests/data/*.ts` with `as const` or named exports), never JSON.
 - Keep reusable domain/API types in dedicated files (for example `tests/types/*.ts`) and import them from fixtures/specs.
 - Inline local types and large inline payloads are not acceptable when tests are expected to scale or be reused.
 - Add the quality baseline to every generated suite: [references/test-quality-baseline.md](references/test-quality-baseline.md).
-- Before finalizing or healing a suite, inspect existing target artifacts in `tests/pages/**`, `tests/fixtures/**`, `tests/types/**`, and `tests/data/**` to avoid duplicating auth, fixtures, or mocks.
+- Before finalizing or healing a suite, inspect existing target artifacts in `tests/pages/**`, `tests/fixtures/**`, `tests/types/**`, `tests/mocks/**`, and `tests/data/**` to avoid duplicating auth, fixtures, or mocks.
+- Never inline credentials, base URLs, or tenant identifiers; use environment variables or storage-state fixtures instead.
+
+## Data Strategy
+
+- Default is real application data. Do not intercept network requests unless the user explicitly requested mocking for that scenario.
+- Mocking is allowed only for impossible-to-produce states (for example 5xx, timeouts, feature flags) and must be listed in the approved plan.
+- Never mock authentication or primary domain endpoints just to make a scenario deterministic.
+- A scenario whose subject under test is fully mocked provides no product signal — do not ship it.
+
+## Layer Responsibilities
+
+| Artifact | Can contain | Forbidden |
+|---|---|---|
+| `tests/pages/**` | locators, UI actions, navigation | `page.route`, `expect`, credentials, domain data |
+| `tests/fixtures/**` | Playwright fixtures, auth/storage-state setup, mock activation | locators, business assertions |
+| `tests/mocks/**` | network handlers grouped by endpoint/scenario | locators, credentials |
+| `tests/data/**` | typed datasets as `as const` | logic |
+| `tests/types/**` | shared domain types | values |
+| `tests/specs/**` | scenarios and assertions | inline payloads, direct `page.route` |
 
 Recommended layout:
 
@@ -111,6 +152,9 @@ tests/
   pages/
   components/
   fixtures/
+  mocks/
+  data/
+  types/
   specs/
 ```
 
@@ -219,13 +263,35 @@ npx playwright test --grep @visual
 ## Healing Protocol
 
 When a test fails:
-1. Reproduce with debug CLI.
-2. Inspect page state with snapshot.
-3. Start tracing before reproducing the failure for full DOM and network capture.
-4. Inspect browser logs and requests.
-5. Fix locator, assertion, or test data.
-6. If behavior changed intentionally, confirm with user before changing plan/spec.
-7. If bug is confirmed and test is correct, use `test.fixme(...)` with a ticket reference, date, and follow-up owner and keep the issue explicit in project evidence. Do not leave duplicated coverage or silent suppression.
+1. Reproduce with debug CLI and record the failing command.
+2. Classify the failure: test defect vs product defect.
+3. Inspect page state with snapshot and current DOM.
+4. Start tracing before reproducing the failure for full DOM and network capture.
+5. Inspect browser logs and requests.
+6. Only a test defect allows editing the test or fixture; a product defect is not converted into a green assertion.
+7. If a product bug is confirmed and the test is correct, use `test.fixme(...)` with a ticket reference, date, and follow-up owner and keep the issue explicit in project evidence.
+8. Never relax a11y, visual, or performance thresholds to make a run green; changes to thresholds require explicit user approval.
+
+## Execution Evidence
+
+Every execution of this skill must generate the standard Playwright HTML report, including intermediate runs in the healing loop and failed runs. The report is generated under `<target>/playwright-report/index.html` and is never opened automatically. The reporter runs with `open: 'never'` and the script only offers opening at the end: "Do you want to open the HTML report?"
+
+The task is not complete until the summary includes:
+- the HTML report path,
+- the exact test command,
+- the result summary,
+- and an explicit offer to open the report only after user confirmation.
+
+If the project does not already include HTML reporting, propose and, only after approval, apply:
+
+```ts
+reporter: [['list'], ['html', { open: 'never' }]],
+use: {
+  screenshot: 'only-on-failure',
+  trace: 'on-first-retry',
+  video: 'retain-on-failure',
+},
+```
 
 ## Deliverable
 
@@ -233,6 +299,8 @@ Provide:
 - Coverage matrix (UI, API, a11y, visual, performance, security).
 - Implemented spec files and supporting fixtures/pages.
 - Run commands and tags used.
+- HTML report path under `playwright-report/index.html`.
+- Explicit offer to open the report only after user confirmation.
 - Open risks and recommended next improvements.
 
 ## Task References

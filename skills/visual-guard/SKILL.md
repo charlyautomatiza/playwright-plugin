@@ -197,15 +197,20 @@ Reference: [references/preflight-and-recovery.md](references/preflight-and-recov
 npx playwright test --grep @visual
 ```
 
+## Execution Evidence
+
+Every visual run must generate the standard Playwright HTML report and never open it automatically. Preserve the evidence under `<target>/playwright-report/index.html` and keep the expected/current/diff artifacts together; at the end of the task, summarize the result plus the report path and ask whether the user wants to open it. Only then may the user-approved command be run.
+
 ## Deliverable
 
 Provide:
 - Added or updated visual tests.
 - Scope covered (pages/components).
 - Notes on baseline decisions and expected maintenance points.
-- Evidence report path under `docs/visual`.
+- Evidence report path under `playwright-report/index.html`.
 - Baseline path under `docs/visual/baseline` when applicable.
 - Embedded evidence for baseline/current/diff according to outcome (`NO BASELINE`, `OK`, `NOK`).
+- Offer to open the report only after explicit user confirmation.
 
 ## Task References
 

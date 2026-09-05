@@ -124,12 +124,18 @@ test('checkout page has no serious accessibility violations @a11y', async ({ pag
 npx playwright test --grep @a11y
 ```
 
+## Execution Evidence
+
+Every a11y run must generate the standard Playwright HTML report and never open it automatically. Keep the evidence under `<target>/playwright-report/index.html` and only offer opening it at the end after user confirmation. The run is not complete with terminal output alone; the final summary must include the report path and the offer to open it.
+
 ## Deliverable
 
 Provide:
 - Added accessibility test files or snippets.
 - Violation summary grouped by route and severity.
 - Suggested remediation priorities (critical, high, medium).
+- HTML report path under `playwright-report/index.html`.
+- Offer to open the report only after explicit user confirmation.
 
 ## Task References
 
