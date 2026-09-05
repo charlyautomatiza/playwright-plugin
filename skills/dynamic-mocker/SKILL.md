@@ -175,9 +175,11 @@ Implement one or more of these intents per endpoint:
 - Verify both positive and negative UI states.
 - Avoid state leakage between tests.
 - Extract repeated user flows to Page Objects or fixtures instead of duplicating interaction steps.
-- Keep non-trivial mock datasets in reusable data files (for example `tests/data/*.json` or typed fixture modules), not inline inside spec bodies.
+- Keep non-trivial mock datasets in reusable data files (for example `tests/data/*.ts` with `as const` exports), not inline inside spec bodies.
 - Keep shared API/domain contracts in dedicated type files (for example `tests/types/*.ts`) and import them across fixtures and specs.
 - Use fixture helpers for route handlers when mocking more than one endpoint or intent.
+- Add the quality baseline to every generated suite: [references/test-quality-baseline.md](references/test-quality-baseline.md).
+- Before finalizing or healing a suite, inspect existing target artifacts in `tests/pages/**`, `tests/fixtures/**`, `tests/types/**`, and `tests/data/**` to avoid duplicated auth, fixtures, or mocks.
 
 ## Deliverable
 
@@ -205,3 +207,4 @@ npx playwright test
 | Trace captures for flaky or failing mocks | [references/tracing.md](references/tracing.md) |
 | Plan -> generate -> heal workflow for robust tests | [references/test-generation.md](references/test-generation.md) |
 | Reusable test data and shared type organization | [references/test-data-and-types.md](references/test-data-and-types.md) |
+| Test quality baseline for generated suites | [references/test-quality-baseline.md](references/test-quality-baseline.md) |

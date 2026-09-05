@@ -130,11 +130,20 @@ import { test, expect } from '@playwright/test';
 
 test('dashboard visual baseline @visual', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.route('**/api/clock', async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ now: '2026-01-01T12:00:00.000Z' }),
+    });
+  });
+
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   await expect(page).toHaveScreenshot('dashboard.png', {
     fullPage: true,
+    mask: [page.getByText(/\d{4}-\d{2}-\d{2}/)],
   });
 });
 ```
@@ -173,7 +182,7 @@ Reference: [references/preflight-and-recovery.md](references/preflight-and-recov
 - Avoid CSS-fragile locators in setup steps.
 - Keep tests independent and reproducible.
 - Extract repeated setup and navigation to Page Objects or fixtures.
-- Keep non-trivial mocked/fixture datasets outside spec files (for example `tests/data/*.json` or typed fixture modules).
+- Keep non-trivial mocked/fixture datasets outside spec files using typed TypeScript modules (`tests/data/*.ts` with `as const` exports), never JSON.
 - Keep reusable contracts and payload types in dedicated files (for example `tests/types/*.ts`) and import them across tests/fixtures.
 
 ## Execution
@@ -204,6 +213,7 @@ Provide:
 | Trace captures for failure debugging | [references/tracing.md](references/tracing.md) |
 | Plan -> generate -> heal workflow for robust tests | [references/test-generation.md](references/test-generation.md) |
 | Reusable test data and shared type organization | [references/test-data-and-types.md](references/test-data-and-types.md) |
+| Test quality baseline for generated suites | [references/test-quality-baseline.md](references/test-quality-baseline.md) |
 | Baseline/current/diff reporting contract with embedded screenshots | [references/baseline-comparison-reporting.md](references/baseline-comparison-reporting.md) |
 | Playwright-native screenshot comparison and naming rules | [references/playwright-native-comparison.md](references/playwright-native-comparison.md) |
 | Preflight checks and failure recovery checklist for visual runs | [references/preflight-and-recovery.md](references/preflight-and-recovery.md) |

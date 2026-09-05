@@ -20,8 +20,8 @@ For maintainable suites, extract both data and types into reusable files.
 ```text
 tests/
   data/
-    derivaciones.mock.json
-    notifications.mock.json
+    derivaciones.mock.ts
+    notifications.mock.ts
   types/
     derivacion.types.ts
     notification.types.ts
@@ -36,24 +36,26 @@ tests/
 
 ## Data Placement
 
-Use JSON files for stable fixture data:
+Use typed TypeScript fixture modules for stable data. JSON is prohibited for generated test data because it weakens runtime validation and erases type-rich semantics.
 
-```json
-[
-  {
-    "id": "DRV-2025-001",
-    "patientName": "Roberto Sanchez"
-  }
-]
+```ts
+export const pendingReviewDerivation = {
+  id: 'DRV-2025-001',
+  patientName: 'Roberto Sanchez',
+  state: 'PENDING_REVIEW',
+} as const;
+
+export const seed = {
+  pendingReviewDerivation,
+} as const;
 ```
 
 Load in tests or fixtures:
 
 ```ts
-import derivaciones from '../data/derivaciones.mock.json';
+import { seed } from '../data/derivaciones.mock';
+const derivationId = seed.pendingReviewDerivation.id;
 ```
-
-If the project does not allow JSON imports, use typed TS fixture modules under `tests/data`.
 
 ## Type Placement
 
@@ -85,14 +87,12 @@ import type { ApiDerivacion } from '../types/derivacion.types';
 
 ## Mock Handler Pattern
 
-Move route handlers to fixture modules and consume typed data:
+Move route handlers to fixture modules and consume typed data. Unknown endpoints fail loudly instead of falling through to real traffic.
 
 ```ts
 import type { Page, Route } from '@playwright/test';
 import type { ApiDerivacion } from '../types/derivacion.types';
-import derivaciones from '../data/derivaciones.mock.json';
-
-const typedDerivaciones = derivaciones as ApiDerivacion[];
+import { seed } from '../data/derivaciones.mock';
 
 export async function installApiMocks(page: Page) {
   await page.route('**/api/v1/**', async (route: Route) => {
@@ -101,11 +101,15 @@ export async function installApiMocks(page: Page) {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(typedDerivaciones),
+        body: JSON.stringify([seed.pendingReviewDerivation as ApiDerivacion]),
       });
       return;
     }
-    await route.continue();
+    await route.fulfill({
+      status: 501,
+      contentType: 'text/plain',
+      body: `Unmocked endpoint: ${url.pathname}`,
+    });
   });
 }
 ```

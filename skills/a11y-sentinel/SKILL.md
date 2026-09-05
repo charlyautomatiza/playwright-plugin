@@ -105,10 +105,12 @@ test('checkout page has no serious accessibility violations @a11y', async ({ pag
 ## Test Implementation Standards
 
 - If a flow is reused across tests (for example login, role switch, navigation), extract it to Page Objects or fixtures instead of repeating inline steps.
-- Do not keep non-trivial mocked payloads inline in spec files. Store reusable datasets under test data files (for example `tests/data/*.json` or typed fixture modules).
+- Do not keep non-trivial mocked payloads inline in spec files. Use typed TypeScript modules under `tests/data/*.ts` with named exports, never JSON fixtures.
 - Define reusable domain types in dedicated files (for example `tests/types/*.ts`) and import them from specs/fixtures.
 - Inline local types and inline payloads are allowed only for tiny one-off examples with no reuse expectation.
 - Keep API mocking handlers in reusable helpers when more than one endpoint or intent is mocked.
+- Add the quality baseline to every generated suite: [references/test-quality-baseline.md](references/test-quality-baseline.md).
+- Before finalizing or healing a suite, inspect existing target artifacts in `tests/pages/**`, `tests/fixtures/**`, `tests/types/**`, and `tests/data/**` to avoid duplicated auth, fixtures, or mocks.
 
 ## Execution
 
@@ -135,3 +137,4 @@ Provide:
 | Deterministic request mocking patterns | [references/request-mocking.md](references/request-mocking.md) |
 | Plan -> generate -> heal workflow for robust tests | [references/test-generation.md](references/test-generation.md) |
 | Reusable test data and shared type organization | [references/test-data-and-types.md](references/test-data-and-types.md) |
+| Test quality baseline for generated suites | [references/test-quality-baseline.md](references/test-quality-baseline.md) |

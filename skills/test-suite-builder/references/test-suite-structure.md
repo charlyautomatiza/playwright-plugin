@@ -106,11 +106,11 @@ test('dashboard visual', async ({ page }) => {
 ## Tags and Filtering
 
 ```typescript
-test('user login @smoke @auth', async ({ page }) => {});
-test('checkout flow @e2e @critical', async ({ page }) => {});
+test('user login @smoke', async ({ page }) => {});
+test('checkout flow @e2e', async ({ page }) => {});
 
-test.describe('API tests @api', () => {
-  test('create user', async ({ request }) => {});
+test.describe('API tests', () => {
+  test('create user @api', async ({ request }) => {});
 });
 ```
 

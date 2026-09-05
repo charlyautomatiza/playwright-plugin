@@ -23,6 +23,7 @@ Capture lightweight frontend performance checks that can be enforced in Playwrig
 
 ```ts
 import { test, expect } from '@playwright/test';
+import { performanceBudgets } from '../config/performance-budgets';
 
 test('page load performance', async ({ page }) => {
   await page.goto('/');
@@ -36,7 +37,7 @@ test('page load performance', async ({ page }) => {
     };
   });
 
-  expect(timing.ttfb).toBeLessThan(600);
+  expect(timing.ttfb).toBeLessThan(performanceBudgets.ttfbMs);
 });
 ```
 
@@ -45,3 +46,4 @@ test('page load performance', async ({ page }) => {
 - Avoid hard waits as performance controls.
 - Stabilize the page before capture or measurement.
 - Compare like-for-like environments whenever possible.
+- Never measure performance with a fully mocked backend if the goal is product performance; the mock changes the real bottleneck and turns the test into a harness measurement.

@@ -25,14 +25,21 @@ Cover the most common frontend security checks that can be validated with Playwr
 ```ts
 import { test, expect } from '@playwright/test';
 
-test('input is properly escaped', async ({ page }) => {
+test('input is rendered as text and not executed', async ({ page }) => {
   const payload = '<script>alert("xss")</script>';
   await page.goto(`/search?q=${encodeURIComponent(payload)}`);
 
-  const content = await page.content();
-  expect(content).not.toContain('<script>alert');
+  await expect(page.getByText(payload, { exact: true })).toBeVisible();
+  await expect(page.locator('script')).toHaveCount(0);
+  await expect.poll(async () => page.evaluate(() => (window as any).__xssFired ?? 0)).toBe(0);
 });
 ```
+
+## Anti-patterns
+
+- `await page.content()` and substring checks are not a real XSS control because escaped text can still satisfy the assertion.
+- `route.continue()` as the default mock fallback can leak real traffic into the test.
+- Hardcoded sensitive strings in fixtures or Page Objects are not allowed.
 
 ## Guidance
 

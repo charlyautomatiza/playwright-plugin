@@ -84,9 +84,11 @@ Evidence basis:
 - Use shared fixtures where available.
 - Always generate Page Object Model abstractions for repeated flows and selectors.
 - Keep Page Objects under tests/pages.
-- Keep non-trivial fixture data outside spec files (for example `tests/data/*.json` or typed fixture modules).
+- Keep non-trivial fixture data outside spec files using typed TypeScript modules (`tests/data/*.ts` with `as const` or named exports), never JSON.
 - Keep reusable domain/API types in dedicated files (for example `tests/types/*.ts`) and import them from fixtures/specs.
 - Inline local types and large inline payloads are not acceptable when tests are expected to scale or be reused.
+- Add the quality baseline to every generated suite: [references/test-quality-baseline.md](references/test-quality-baseline.md).
+- Before finalizing or healing a suite, inspect existing target artifacts in `tests/pages/**`, `tests/fixtures/**`, `tests/types/**`, and `tests/data/**` to avoid duplicating auth, fixtures, or mocks.
 
 Recommended layout:
 
@@ -152,6 +154,8 @@ await expect(page).toHaveScreenshot('transfers-dashboard.png', { fullPage: true 
 ### Performance
 
 ```ts
+import { performanceBudgets } from '../config/performance-budgets';
+
 const timing = await page.evaluate(() => {
   const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
   return {
@@ -160,7 +164,8 @@ const timing = await page.evaluate(() => {
     loadComplete: nav.loadEventEnd - nav.startTime,
   };
 });
-expect(timing.ttfb).toBeLessThan(600);
+
+expect(timing.ttfb).toBeLessThan(performanceBudgets.ttfbMs);
 ```
 
 ### Security
@@ -168,8 +173,8 @@ expect(timing.ttfb).toBeLessThan(600);
 ```ts
 const payload = '<script>alert("xss")</script>';
 await page.goto(`/search?q=${encodeURIComponent(payload)}`);
-const content = await page.content();
-expect(content).not.toContain('<script>alert');
+await expect(page.getByText(payload, { exact: true })).toBeVisible();
+await expect(page.locator('script')).toHaveCount(0);
 ```
 
 ## CI-Focused Defaults
@@ -185,13 +190,9 @@ Reference: [references/test-suite-structure.md](references/test-suite-structure.
 
 ## Tagging Model
 
-Add meaningful tags such as:
-- @smoke
-- @critical
-- @e2e
-- @api
-- @a11y
-- @visual
+Use exactly one layer tag and at most one priority tag:
+- @smoke | @critical
+- @e2e | @api | @a11y | @visual | @performance | @security
 
 Run by tag:
 
@@ -210,7 +211,7 @@ When a test fails:
 4. Inspect browser logs and requests.
 5. Fix locator, assertion, or test data.
 6. If behavior changed intentionally, confirm with user before changing plan/spec.
-7. If bug is confirmed and test is correct, use test.fixme with rationale.
+7. If bug is confirmed and test is correct, use `test.fixme(...)` with a ticket reference, date, and follow-up owner and keep the issue explicit in project evidence. Do not leave duplicated coverage or silent suppression.
 
 ## Deliverable
 
@@ -235,3 +236,4 @@ Provide:
 | Trace captures for failure debugging | [references/tracing.md](references/tracing.md) |
 | Video recording for demos and documentation | [references/video-recording.md](references/video-recording.md) |
 | Reusable test data and shared type organization | [references/test-data-and-types.md](references/test-data-and-types.md) |
+| Test quality baseline for generated suites | [references/test-quality-baseline.md](references/test-quality-baseline.md) |

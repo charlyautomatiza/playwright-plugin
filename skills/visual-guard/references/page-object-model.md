@@ -61,8 +61,13 @@ import { LoginPage } from '../pages/login.page';
 test.describe('Login', () => {
   test('successful login redirects to dashboard', async ({ page }) => {
     const loginPage = new LoginPage(page);
+    const credentials = {
+      email: process.env.TEST_USER_EMAIL ?? 'user@example.com',
+      password: process.env.TEST_USER_PASSWORD ?? 'password123',
+    };
+
     await loginPage.goto();
-    await loginPage.login('user@example.com', 'password123');
+    await loginPage.login(credentials.email, credentials.password);
     await expect(page).toHaveURL('/dashboard');
   });
 });
@@ -102,9 +107,14 @@ export class LoginPage extends BasePage {
   }
 }
 
+const credentials = {
+  email: process.env.TEST_USER_EMAIL ?? 'user@example.com',
+  password: process.env.TEST_USER_PASSWORD ?? 'password123',
+};
+
 const loginPage = new LoginPage(page);
 await loginPage.goto();
-const dashboardPage = await loginPage.login('user@example.com', 'pass');
+const dashboardPage = await loginPage.login(credentials.email, credentials.password);
 await dashboardPage.expectWelcomeMessage();
 ```
 
@@ -141,8 +151,13 @@ export const test = base.extend<{ loginPage: LoginPage }>({
 });
 
 test('can login', async ({ loginPage }) => {
+  const credentials = {
+    email: process.env.TEST_USER_EMAIL ?? 'user@example.com',
+    password: process.env.TEST_USER_PASSWORD ?? 'password123',
+  };
+
   await loginPage.goto();
-  await loginPage.login('user@example.com', 'password');
+  await loginPage.login(credentials.email, credentials.password);
 });
 ```
 
@@ -173,4 +188,4 @@ tests/
 | Expose useful state for assertions | Hide everything behind opaque APIs |
 | Use descriptive methods like `submitOrder()` | Use generic names like `clickButton()` |
 | Split into components when class grows | Create giant Page Objects |
-| Keep most assertions in tests | Put assertions in every POM method |
+| Put user-visible assertions in the POM and keep specs focused on scenario behavior | Re-assert the same locator in the spec after the POM already exposes the check |

@@ -118,8 +118,14 @@ test("mocks based on request method", async ({ page }) => {
     if (request.method() === "GET") {
       route.fulfill({ json: [{ id: 1, name: "User" }] });
     } else {
-      route.continue();
+      route.fulfill({ status: 404, json: { error: "Not found" } });
     }
   });
 });
 ```
+
+## Mock Honesty
+
+- Unknown routes must fail explicitly instead of falling back to the real backend.
+- If a mocked entity is not present in the seed, return `404` or a deterministic error payload, never a fabricated success response.
+- Keep the mock deterministic and intent-driven; the test should prove the UI behavior, not hide API contract drift.
