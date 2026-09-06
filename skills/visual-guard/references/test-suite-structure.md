@@ -24,7 +24,7 @@ export default defineConfig({
   use: {
     baseURL: 'localhost:3000',
     trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
+    screenshot: process.env.CI ? 'only-on-failure' : 'on',
   },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/ },

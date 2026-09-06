@@ -15,7 +15,7 @@ Relevant `playwright.config.ts` properties for visual test suites:
 ```typescript
 retries: process.env.CI ? 2 : 0,
 trace: 'on-first-retry',
-screenshot: 'only-on-failure',
+screenshot: process.env.CI ? 'only-on-failure' : 'on',
 ```
 
 In visual test assertions, disable animations for determinism:

@@ -10,7 +10,7 @@ Purpose: enable realistic frontend test scenarios when APIs are unavailable, uns
 
 ## Scenario Control and Proof
 
-Run these local scripts from the resolved skill root so a simulated response remains attributable to one scenario, one observed request, and one cleanup outcome. State persists only under `<target>/docs/mocking/runs/<run-id>`. After inputs are confirmed, call `validate-mock-scenario.sh <target> <scope> <pattern> <intent> <cli|code> <cleanup-strategy>`; missing/safe-invalid inputs block with `2`/`5`, and stale state exits `3`. During exercise call `capture-mock-exercise.sh <run-root> <request-evidence> <ui-evidence>`; both evidence files must be current-run artifacts. In code mode call `check-mock-code.sh <run-root>` after edits. Before reporting call `verify-mock-outcome.sh <run-root>`; no route hit or UI evidence exits `1`. Always call `cleanup-mock-session.sh <run-root> <route-unroute-or-isolation-proof>`; cleanup failure exits `4`, otherwise it transitions to `verified`. On failure call `diagnose-mock-failure.sh <run-root>` to preserve the scenario and write the exact retry action. Exit codes are `0` continue, `1` domain failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid usage/state; every non-zero gate blocks completion.
+Run these local scripts from the resolved skill root so a simulated response remains attributable to one scenario, one observed request, and one cleanup outcome. State persists only under `<target>/docs/mocking/runs/<run-id>`. After inputs are confirmed, call `validate-mock-scenario.sh <target> <scope> <pattern> <intent> <cli|code> <cleanup-strategy>`; missing/safe-invalid inputs block with `2`/`5`, and stale state exits `3`. During exercise call `capture-mock-exercise.sh <run-root> <request-evidence> <ui-evidence>`; both evidence files must be current-run artifacts. In code mode call `check-mock-code.sh <run-root>` after edits. For test-code verification call `run-affected-suite.sh <run-root> <affected-selection>`; it must run without a reporter override and reject a missing or stale `<target>/playwright-report/index.html`. Before reporting call `verify-mock-outcome.sh <run-root>`; no route hit or UI evidence exits `1`. Always call `cleanup-mock-session.sh <run-root> <route-unroute-or-isolation-proof>`; cleanup failure exits `4`, otherwise it transitions to `verified`. Before `complete`, call `complete-mock-session.sh <run-root> <files-json> confirmed`; it runs the git persistence checkpoint and requires report-review confirmation. On failure call `diagnose-mock-failure.sh <run-root>` to preserve the scenario and write the exact retry action. Exit codes are `0` continue, `1` domain failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid usage/state; every non-zero gate blocks completion.
 
 ## Tooling Policy: playwright-cli first
 
@@ -91,6 +91,7 @@ npm install -D @playwright/test@latest
 - Interactive debugging via CLI route/unroute, or
 - Test file implementation with page.route.
 4. Implement mocks by intent.
+  - Keep new test filenames in English kebab-case; correct the proposed name before creating the file.
 5. For exploratory mocking without code, execute the flow and capture evidence.
 6. Add assertions that prove UI behavior under mocked responses when tests are implemented.
 7. Provide cleanup guidance so mocks do not leak across tests.
@@ -159,6 +160,8 @@ npx -y playwright-cli unroute
 
 Use this path for quick discovery and debugging without adding test dependencies to the project.
 When used for exploratory mocking, always finish by generating the evidence artifact in `docs/mocking`.
+
+Never invoke `npx playwright test` with `--reporter=<single-value>` because it replaces the project's reporter configuration and can discard HTML output. Omit the flag and let the target config produce the list and HTML reporters. Any ad-hoc evidence script must receive `run-root` as a positional argument (`process.argv[2]`), never from a shell variable that was not exported. Before writing, reject any resolved path containing the literal `undefined` with exit `5`.
 
 ## Test Implementation Pattern
 

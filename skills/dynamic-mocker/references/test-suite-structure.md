@@ -14,6 +14,19 @@ tests/
     api-mocks.ts
 ```
 
+## Playwright Configuration
+
+```typescript
+reporter: [['list'], ['html', { open: 'never' }]],
+use: {
+  trace: 'on-first-retry',
+  screenshot: process.env.CI ? 'only-on-failure' : 'on',
+  video: 'retain-on-failure',
+},
+```
+
+Local runs capture passing and failing tests for visual evidence; CI keeps `only-on-failure` to control artifact volume. Never pass a single `--reporter` value to `npx playwright test`; it replaces the configured reporters.
+
 ## Scenario Naming
 
 - One behavior per test.

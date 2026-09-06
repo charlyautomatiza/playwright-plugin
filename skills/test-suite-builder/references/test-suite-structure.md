@@ -24,7 +24,7 @@ export default defineConfig({
   use: {
     baseURL: 'localhost:3000',
     trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
+    screenshot: process.env.CI ? 'only-on-failure' : 'on',
   },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/ },
@@ -48,6 +48,8 @@ export default defineConfig({
 - Keep spec names in English kebab-case.
 - Prefer `list` as the terminal summary reporter and keep `html` enabled for post-run inspection.
 - When review is needed, open the generated Playwright HTML report after the run instead of changing the terminal reporter.
+- Never pass a single `--reporter` value to `npx playwright test`; it replaces the configured reporters and may discard HTML evidence. Let the project config decide.
+- Local runs capture every test (`on`) for embedded evidence; CI captures only failures to control artifact volume.
 
 ## E2E Test Example
 

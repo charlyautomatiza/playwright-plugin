@@ -17,8 +17,9 @@ Resolve this skill's root and use the following checkpoints to make each suite c
 3. After each generated layer, call `scripts/register-suite-change.sh <run-root> <layer> <files-json> <coverage-ids-json> <selection>`. It writes the coverage matrix and rejects out-of-scope files with exit `1`.
 3-bis. Before testing generated code, call `scripts/audit-generated-suite.sh <run-root>`. It fails with exit `1` when a layer is duplicated, a mock leaks into `tests/pages`, credentials are inlined, accessibility filters drop `serious`, snapshot updates are unapproved, or the code contains layers not in the approved plan.
 4. Then call `scripts/check-generated-suite.sh <run-root>`. It executes only discovered package scripts and records log/exit-code attempts; failure exits `1` and moves the run to `failed`.
-5. In the execution loop and final gate, call `scripts/run-affected-suite.sh <run-root> <affected-selection>`. It runs the explicit narrow selection, generates the standard Playwright HTML report under `<target>/playwright-report/index.html`, rejects zero-test execution, and only transitions to `verified` on exit `0`.
+5. In the execution loop and final gate, call `scripts/run-affected-suite.sh <run-root> <affected-selection>`. It runs the explicit narrow selection without a `--reporter` override, generates the standard Playwright HTML report under `<target>/playwright-report/index.html`, rejects stale or zero-test execution, and only transitions to `verified` on exit `0`.
 6. On a quality or test failure, call `scripts/diagnose-suite-failure.sh <run-root> <command-name>` before editing. It preserves the command evidence, includes the HTML report path when present, and writes an exact retry action.
+7. Before marking a verified run complete, call `scripts/complete-suite-run.sh <run-root> confirmed`. Without `confirmed`, the script prints the report-opening question and exits `2`; with it, the script runs the git persistence checkpoint and transitions the run to `complete`.
 
 All scripts use `0` for completion, `1` verification failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, and `5` invalid usage/state. Non-zero gates block delivery; after verified handoff, set the record to `complete` rather than overwriting failed runs.
 
@@ -40,6 +41,7 @@ Rules:
 - If the user does not approve the plan, the run stays `planned` and no files are written.
 - Rejection returns the skill to inspection; it does not turn into a cosmetic re-plan.
 - `visual` and `a11y` are optional layers, not forced bundles.
+- Before creating a file under `tests/**`, verify that its proposed name uses English words in kebab-case. A non-English name blocks creation and must be corrected in this plan before any file is written.
 
 ## Tooling Policy: playwright-cli first
 
@@ -263,7 +265,7 @@ Use config guidance aligned with bundled evidence references:
 - forbidOnly: !!process.env.CI
 - retries: process.env.CI ? 2 : 0
 - trace: on-first-retry
-- screenshot: only-on-failure
+- screenshot: process.env.CI ? 'only-on-failure' : 'on'
 
 Reference: [references/test-suite-structure.md](references/test-suite-structure.md)
 
@@ -295,7 +297,7 @@ When a test fails:
 
 ## Execution Evidence
 
-Every execution of this skill must generate the standard Playwright HTML report, including intermediate runs in the healing loop and failed runs. The report is generated under `<target>/playwright-report/index.html` and is never opened automatically. The reporter runs with `open: 'never'` and the script only offers opening at the end: "Do you want to open the HTML report?"
+Every execution of this skill must generate the standard Playwright HTML report, including intermediate runs in the healing loop and failed runs. The report is generated under `<target>/playwright-report/index.html` and is never opened automatically. The reporter runs with `open: 'never'`. Never invoke `npx playwright test` with a single `--reporter` value because that replaces the config and can discard HTML reporting; omit the flag and use the configured reporters. The runner compares the report mtime with the execution start before accepting evidence, then prints the absolute report path, result summary, and: "Do you want to open the HTML report?"
 
 The task is not complete until the summary includes:
 - the HTML report path,
@@ -303,12 +305,14 @@ The task is not complete until the summary includes:
 - the result summary,
 - and an explicit offer to open the report only after user confirmation.
 
+Before declaring `complete`, run `scripts/complete-suite-run.sh <run-root> confirmed`. It verifies `git status --porcelain -- <declared files>` and blocks completion when the generated files are not persisted in the target working tree.
+
 If the project does not already include HTML reporting, propose and, only after approval, apply:
 
 ```ts
 reporter: [['list'], ['html', { open: 'never' }]],
 use: {
-  screenshot: 'only-on-failure',
+  screenshot: process.env.CI ? 'only-on-failure' : 'on',
   trace: 'on-first-retry',
   video: 'retain-on-failure',
 },
