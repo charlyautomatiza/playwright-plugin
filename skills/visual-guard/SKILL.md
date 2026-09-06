@@ -12,6 +12,20 @@ Purpose: add reliable visual regression coverage using modern Playwright pattern
 
 The comparison record writes only under `<target>/docs/visual/runs/<run-id>`, separating stable evidence from decisions that need review. Before capture, invoke `prepare-visual-run.sh <target> <scope> <routes-json> <viewports-json> <baseline-policy>`; undefined inputs block. After visual-code changes, use `check-visual-code.sh <run-root>` with the discovered project quality script. Run the explicit narrow selection through `run-visual-comparison.sh <run-root> <selection>`; it never updates snapshots. Before reporting, call `evaluate-visual-result.sh <run-root> <match|mismatch|no_baseline|execution_error> <cases-json>`; `match`, `mismatch`, and `no_baseline` are reviewable verified outcomes, while technical execution error exits `1`. Only with an explicit approval record may `approve-baseline-update.sh <run-root> <approval-record> <selected-cases-json>` record a baseline update; it does not auto-approve or invoke snapshot updates. Technical instability uses `diagnose-visual-instability.sh <run-root>` to preserve evidence and next action. Exit codes: `0` continue, `1` verification failure, `2` missing input/readiness/approval, `3` stale state, `4` cleanup failure, `5` invalid state. Non-zero gates block delivery.
 
+## Tooling Policy: playwright-cli first
+
+- Use `playwright-cli` for browser discovery and screen-state validation.
+- Use `npx` for localized runner execution such as `npx playwright test --grep @visual`, not for substituting manual browser interactions.
+- `WON'T: Delete, rename, or empty a test to make the suite pass.`
+
+## Conceptual Visual Review
+
+Every visual run must be reviewed for sense, not only pixels. Check for duplicated labels, truncation, accidental overlap, missing error banners, inconsistent brand state, and layout drift that a snapshot alone may not contextualize.
+
+This is an agent-executed guardrail, not an instruction to create another visual test or code-level assertion. Do not add screenshot assertions, visual specs, or `expect` calls for this conceptual review unless the user explicitly requests visual test implementation. The visual-regression workflow in this skill may still create the requested Playwright visual tests; this conceptual check remains an observational complement to them.
+
+A visual failure is not a reason to remove the case. If the product is wrong, treat it as a `product-defect` with evidence and keep the scenario in reviewable form.
+
 ## Session state and evidence contract
 
 Keep a visual ledger in the output tree, for example `docs/visual/progress.md`, recording the visual scopes checked, baseline status, current comparison result, and any follow-up review required. This preserves continuity between runs and lets the next session know whether a given screen is stable, needs review, or is waiting for a baseline refresh.
@@ -125,7 +139,7 @@ Reference: [references/baseline-comparison-reporting.md](references/baseline-com
 - Fallback only when Chrome is unavailable: Chromium (`--browser=chromium`).
 - Do not use embedded editor/browser tooling unless the user explicitly asks for it.
 - Prefer repeatable `npx playwright test` visual runs for baseline and comparison over ad hoc scripts.
-- Use ad hoc scripts only when no test harness exists yet, and still follow the same evidence contract.
+- Use ad hoc scripts only when no test framework exists yet, and still follow the same evidence contract.
 
 Reference: [references/preflight-and-recovery.md](references/preflight-and-recovery.md).
 

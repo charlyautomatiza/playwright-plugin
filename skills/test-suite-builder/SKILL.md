@@ -41,6 +41,27 @@ Rules:
 - Rejection returns the skill to inspection; it does not turn into a cosmetic re-plan.
 - `visual` and `a11y` are optional layers, not forced bundles.
 
+## Tooling Policy: playwright-cli first
+
+- Use `playwright-cli` for live browser inspection, flow discovery, and routing decisions before writing code.
+- Use `npx` only for package-managed runner steps like `npx playwright test`, never as a browser automation replacement.
+- If a selector collides, do not soften the assertion with `.first()`. Scope the locator to the correct landmark, section, or accessible container.
+
+## Conceptual Visual Review
+
+Every run must be reviewed for sense, not only logic or assertions. Check for duplicated labels, truncation, accidental overlap, missing error banners, unstable state transitions, and layout drift that a snapshot or test result alone may not contextualize.
+
+This is an agent-executed guardrail, not a request to add a visual layer to the suite. Do not generate visual test files, screenshot assertions, or code-level `expect` calls for this review unless the user explicitly requests visual test implementation. It complements the main validation flow as a final sanity pass before closing the task. A visual issue is not a reason to remove the scenario; record it as a `product-defect` with evidence.
+
+Use the live rendered page and the final evidence artifacts to confirm that the UI still matches the intended business behavior and user-facing contract.
+
+## Forbidden Anti-Patterns
+
+- `page.getByText('X').first()` or any `.first()` patch to hide style or strict-mode issues.
+- `WON'T: Delete, rename, or empty a test to make the suite pass.`
+- Ambiguous text-only selectors when a role or label is available.
+- Passing a suite by deleting a red case instead of recording a `test-defect`, `product-defect`, or `environment-defect` outcome.
+
 ## Session continuity and execution discipline
 
 Maintain a lightweight coverage ledger in the suite output area, for example `docs/testing/progress.md` or a project-local progress file next to the generated specs. Record which layers are planned, implemented, currently failing, and still pending review. This is not a generic status doc; it is the working memory for the suite as it evolves across sessions.

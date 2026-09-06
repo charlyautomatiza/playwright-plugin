@@ -8,6 +8,22 @@ allowed-tools: Bash(playwright-cli:*)
 
 Purpose: run project-agnostic exploratory functional testing with evidence, without changing source code or infrastructure.
 
+## Critical Quality Rules
+
+- `playwright-cli` is the default browser automation path; `npx` is reserved for package-local runner commands, not a substitute for browser exploration.
+- `WON'T: Delete, rename, or empty a test to make the suite pass.` A red result must be diagnosed, documented, and repaired with evidence.
+- Treat runtime defects as `product-defect` or `environment-defect` findings, not as reasons to hide or remove a failing scenario.
+- Every delivered run needs a final-state capture, a summary of findings, and a record of whether the issue is a test defect, product defect, or environment defect.
+- Never patch an ambiguous locator with `.first()` or similar softening; scope the locator or use a landmark-aware selector instead.
+
+## Conceptual Visual Review
+
+Every exploratory pass must include a quick visual sanity review before it is considered complete. Check for obvious duplication, clipping, layout drift, overlapped controls, missing states, and user-facing confusion that a text-only pass would miss.
+
+This is an agent-executed guardrail, not a request to create visual tests or code-level assertions. Do not add screenshot assertions, visual specs, or `expect` calls for this review unless the user explicitly requests visual test implementation. It complements functional discovery by checking that the final page state makes sense to a real user. A visual issue is not a reason to remove the scenario; record it as a `product-defect` with evidence.
+
+Keep the final-state screenshot or captured state as the evidence boundary for the review, and document whether the rendered output matches the intended UX contract.
+
 ## Exploration Record and Evidence Gates
 
 Treat the run record as the continuity layer for an approved exploration: commands run from the target project and write only to `<output>/runs/<run-id>/` plus `<output>/latest.json`. Resolve the skill root before invoking commands.

@@ -12,6 +12,27 @@ Purpose: enable realistic frontend test scenarios when APIs are unavailable, uns
 
 Run these local scripts from the resolved skill root so a simulated response remains attributable to one scenario, one observed request, and one cleanup outcome. State persists only under `<target>/docs/mocking/runs/<run-id>`. After inputs are confirmed, call `validate-mock-scenario.sh <target> <scope> <pattern> <intent> <cli|code> <cleanup-strategy>`; missing/safe-invalid inputs block with `2`/`5`, and stale state exits `3`. During exercise call `capture-mock-exercise.sh <run-root> <request-evidence> <ui-evidence>`; both evidence files must be current-run artifacts. In code mode call `check-mock-code.sh <run-root>` after edits. Before reporting call `verify-mock-outcome.sh <run-root>`; no route hit or UI evidence exits `1`. Always call `cleanup-mock-session.sh <run-root> <route-unroute-or-isolation-proof>`; cleanup failure exits `4`, otherwise it transitions to `verified`. On failure call `diagnose-mock-failure.sh <run-root>` to preserve the scenario and write the exact retry action. Exit codes are `0` continue, `1` domain failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid usage/state; every non-zero gate blocks completion.
 
+## Tooling Policy: playwright-cli first
+
+- Use `playwright-cli` for browser interaction and route setup during exploration.
+- Reserve `npx` for package-managed runner commands such as `npx playwright test` or project-local diagnostics.
+- Never treat `npx -y playwright-cli ...` as the default path when a browser session already exists and `playwright-cli` is available.
+
+## Conceptual Visual Review
+
+Every mocked flow must be reviewed for sense, not only for the network contract. Check whether the page still renders the intended state, whether labels or banners are duplicated, whether destructive states are visually clear, and whether the final screen matches the mocked business intent rather than a stale or hidden state.
+
+This is an agent-executed guardrail, not a request to create visual tests or code-level assertions. Do not add screenshot assertions, visual specs, or `expect` calls for this review unless the user explicitly requests visual test implementation. It complements request/response verification by closing the loop on the rendered UX. A visual mismatch is not a reason to remove the scenario; record it as a `product-defect` with evidence.
+
+The final check should confirm that the mocked data produced the expected visible outcome and that the user would recognize that state as valid in the actual product.
+
+## Mock Effectiveness Verification
+
+- A mock only counts as valid when both the request evidence and the visible UI state match the simulated intent.
+- Check the request path and response payload, then confirm that the product renders the mocked behavior rather than seed or cached data.
+- If the route is not hit, document the issue as a mock-effectiveness failure and do not hide it behind a broader assertion.
+- `WON'T: Delete, rename, or empty a test to make the suite pass.`
+
 ## Session state and cleanup discipline
 
 Keep a compact mock ledger under the chosen output root, for example `docs/mocking/progress.md`, with the endpoint pattern, simulated intent, current status, and any cleanup needed. This is the working memory that keeps mock scenarios reproducible across sessions and prevents leaked routes from silently affecting later work.

@@ -12,6 +12,21 @@ Purpose: enforce accessibility quality as a first-class testing layer in Playwri
 
 All audit state is local to `<target>/docs/a11y/runs/<run-id>`, so findings and technical failures remain distinguishable. Before checks, run `prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json>`; it writes a manifest and blocks missing inputs with exit `2`. After real Axe execution, run `collect-a11y-results.sh <run-root> <findings-json>`; each finding must include route, rule, impact, and target. Run `check-a11y-code.sh <run-root>` after generated or changed test code, using only an available target quality script. Before delivery run `evaluate-a11y-audit.sh <run-root>`: all routes must be scanned; it marks either `pass` or reviewable `violations_found` as verified, while execution errors remain blocking. Only technical failures call `diagnose-a11y-execution.sh <run-root>`, which records exact diagnostic next work. Exit semantics are `0` continue, `1` verification failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid state; no non-zero gate may be delivered as an accessibility finding.
 
+## Critical Quality Rules
+
+- `playwright-cli` remains the primary browser exploration path; `npx` is for test runner execution, not for replacing browser inspection.
+- Do not hide a failing accessibility check by deleting the scenario or by broadening the assertion to silence a violation.
+- When a genuine product issue is discovered, record it as a `product-defect` and keep the test in a reviewable state (`test.fixme` or `test.skip` with a `// FIXME` rationale if the issue is known and intentionally deferred).
+- Every a11y run must include final-state evidence and the route-level finding summary, not only terminal output.
+
+## Conceptual Visual Review
+
+Every accessibility run should also include a brief visual sanity review of the rendered state. Check for overlapping controls, clipped content, hidden error states, truncated labels, and layout anomalies that may affect keyboard flow or screen-reader interpretation even when the axe output is clean.
+
+This is an agent-executed guardrail, not a request to create visual tests or code-level assertions. Do not add screenshot assertions, visual specs, or `expect` calls for this review unless the user explicitly requests visual test implementation. It complements the a11y scan without replacing it. A visual problem is not a reason to remove the scenario; record it as a `product-defect` with evidence.
+
+Keep the final rendered state and the issue summary together so the next reviewer can clearly distinguish between a semantic failure, a visual defect, and a known intentional limitation.
+
 ## Session continuity and evidence requirements
 
 Keep the audit trail lightweight but stable: a small progress file in the chosen output path, for example `docs/a11y/progress.md`, recording the routes audited, current violations, accepted risks, and pending remediation. This keeps the review coherent across sessions and prevents repeated rechecks of the same flows without a memory of prior results.
