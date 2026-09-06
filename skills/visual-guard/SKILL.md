@@ -8,6 +8,41 @@ allowed-tools: Bash(npx:*) Bash(playwright-cli:*)
 
 Purpose: add reliable visual regression coverage using modern Playwright patterns.
 
+## Plan Gate (mandatory)
+
+Before running visual regression tests or comparisons, the skill must present the plan and wait for explicit approval:
+
+```md
+## Visual Regression Plan
+- Target Screens & Landmarks: <routes and specific containers to capture>
+- Viewport Matrix: <Desktop: 1440x900, Mobile: 375x667>
+- Baseline Strategy: <New Baseline Generation | Comparison against Existing Baseline>
+- Dynamic Content Freezing & Masking:
+  * CSS Animations: `animations: 'disabled'`
+  * Fonts: `document.fonts.ready`
+  * Masks: dynamic dates, random names, timers
+- Proposed Files:
+  * `tests/specs/<screen>.visual.spec.ts`
+  * `docs/visual/runs/<run-id>/`
+- Approval Gate: Snapshot updates require explicit approval (`approve-baseline-update.sh`).
+- Open Questions: <list or none>
+```
+
+Rules:
+- Call `scripts/prepare-visual-run.sh <target> <scope> <routes-json> <viewports-json> <baseline-policy>` to prepare.
+- Wait for explicit user approval before running comparisons; the run stays `planned` until approved.
+- Call `scripts/approve-visual-plan.sh <run-root>` to record plan approval.
+- Baseline updates require separate approval via `scripts/approve-baseline-update.sh`.
+- If the user rejects the plan, return to inspection; do not retry without addressing stated gaps.
+
+## HTML Report Freshness Gate
+
+After visual regression comparison execution:
+1. Validate that `playwright-report/index.html` exists and is fresh (mtime after run start).
+2. Ask the user: *"I've completed the visual regression comparison and verified the diff artifacts. Would you like me to open the report with baseline/current/diff imagery now?"*
+3. If confirmed, open the report directly for review without requiring a manual command.
+4. Clean up background processes when done.
+
 ## Comparison Governance and Evidence
 
 The comparison record writes only under `<target>/docs/visual/runs/<run-id>`, separating stable evidence from decisions that need review. Before capture, invoke `prepare-visual-run.sh <target> <scope> <routes-json> <viewports-json> <baseline-policy>`; undefined inputs block. After visual-code changes, use `check-visual-code.sh <run-root>` with the discovered project quality script. Run the explicit narrow selection through `run-visual-comparison.sh <run-root> <selection>`; it never updates snapshots. Before reporting, call `evaluate-visual-result.sh <run-root> <match|mismatch|no_baseline|execution_error> <cases-json>`; `match`, `mismatch`, and `no_baseline` are reviewable verified outcomes, while technical execution error exits `1`. Only with an explicit approval record may `approve-baseline-update.sh <run-root> <approval-record> <selected-cases-json>` record a baseline update; it does not auto-approve or invoke snapshot updates. Technical instability uses `diagnose-visual-instability.sh <run-root>` to preserve evidence and next action. Exit codes: `0` continue, `1` verification failure, `2` missing input/readiness/approval, `3` stale state, `4` cleanup failure, `5` invalid state. Non-zero gates block delivery.

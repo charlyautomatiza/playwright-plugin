@@ -57,6 +57,25 @@ This is an agent-executed guardrail, not a request to add a visual layer to the 
 
 Use the live rendered page and the final evidence artifacts to confirm that the UI still matches the intended business behavior and user-facing contract.
 
+## Visual Settling Policy (UI Stabilization Before Assertions)
+
+When executing test layers that interact with UI:
+1. Wait for the page to reach stable state: `await page.waitForLoadState('domcontentloaded')`
+2. Wait for critical content to become visible: `await expect(page.locator('[role="main"]')).toBeVisible()`
+3. For dynamic content, wait for data to load: `await expect(page.locator('.item-list')).toHaveCount(expectedCount)`
+4. Allow CSS transitions to complete: `await page.evaluate(() => document.fonts.ready)`
+5. Only then run assertions and visual snapshots.
+
+This ensures that tests capture the final, stable rendering and do not race against incomplete DOM updates or pending animations.
+
+## HTML Report Freshness Gate
+
+Before completing a suite run:
+1. Validate that `playwright-report/index.html` exists and is fresh (mtime after run start).
+2. Ask the user: *"I've completed the test suite execution and verified the HTML report with all traces and artifacts. Would you like me to open the interactive report now?"*
+3. If confirmed, open the report directly in the environment without requiring a manual command.
+4. Clean up background processes when done.
+
 ## Forbidden Anti-Patterns
 
 - `page.getByText('X').first()` or any `.first()` patch to hide style or strict-mode issues.

@@ -8,6 +8,50 @@ allowed-tools: Bash(npx:*) Bash(playwright-cli:*)
 
 Purpose: enforce accessibility quality as a first-class testing layer in Playwright workflows.
 
+## Plan Gate (mandatory)
+
+Before running accessibility audits, the skill must present the plan and wait for explicit approval:
+
+```md
+## Accessibility Audit Plan
+- Target Routes & Journeys: <routes to audit, e.g. /login, /dashboard, /derivations>
+- Target Standard: <WCAG 2.1 AA | WCAG 2.2 AA>
+- Critical Interactive States to Audit:
+  * Modal dialogs, side drawers, alert banners
+  * Keyboard navigation traversal (Tab, Enter, Escape, Shift+Tab)
+  * Form validation error announcements (`aria-live`, `aria-describedby`)
+- Mode: <On-the-fly Axe scan | Playwright test specs (`*.a11y.spec.ts`)>
+- Proposed Files:
+  * `tests/specs/<journey>.a11y.spec.ts`
+  * `docs/a11y/audit-<timestamp>.md`
+- Violation Triage Policy: Critical & Serious block CI; Minor/Moderate documented as `product-defect`.
+- Open Questions: <list or none>
+```
+
+Rules:
+- Call `scripts/prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json>` to prepare.
+- Wait for explicit user approval before executing; the run stays `planned` until approved.
+- Call `scripts/approve-a11y-plan.sh <run-root>` to record approval.
+- If the user rejects the plan, return to inspection; do not retry without addressing stated gaps.
+
+## Visual Settling Policy (UI Stabilization Before A11y Scan)
+
+Before running axe-core accessibility checks:
+1. Wait for the page and all critical elements to render: `await page.waitForLoadState('domcontentloaded')`
+2. Wait for interactive elements (buttons, forms, modals) to stabilize: `await expect(page.locator('[role="button"], input, [role="dialog"]')).toBeDefined()`
+3. If testing a modal or dialog, wait for it to become fully visible and receive focus: `await expect(modal).toBeVisible()` and `await expect(modal).toBeFocused()`
+4. Only then run the axe scan.
+
+Accessibility is context-dependent; rushing a scan before the DOM is stable produces false negatives and wastes review time.
+
+## HTML Report Freshness Gate
+
+After accessibility audit execution:
+1. Validate that the axe/HTML report exists and is fresh (mtime after audit start).
+2. Ask the user: *"I've completed the accessibility audit and verified all routes. Would you like me to open the report with detailed findings now?"*
+3. If confirmed, open the report directly for review without requiring a manual command.
+4. Clean up background processes when done.
+
 ## Audit Evidence and Decision Rules
 
 All audit state is local to `<target>/docs/a11y/runs/<run-id>`, so findings and technical failures remain distinguishable. Before checks, run `prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json>`; it writes a manifest and blocks missing inputs with exit `2`. After real Axe execution, run `collect-a11y-results.sh <run-root> <findings-json>`; each finding must include route, rule, impact, and target. Run `check-a11y-code.sh <run-root>` after generated or changed test code, using only an available target quality script. Before delivery run `evaluate-a11y-audit.sh <run-root>`: all routes must be scanned; it marks either `pass` or reviewable `violations_found` as verified, while execution errors remain blocking. Only technical failures call `diagnose-a11y-execution.sh <run-root>`, which records exact diagnostic next work. Exit semantics are `0` continue, `1` verification failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid state; no non-zero gate may be delivered as an accessibility finding.

@@ -8,9 +8,62 @@ allowed-tools: Bash(npx:*) Bash(playwright-cli:*)
 
 Purpose: enable realistic frontend test scenarios when APIs are unavailable, unstable, or intentionally simulated.
 
+## Plan Gate (mandatory)
+
+Before creating or modifying any mock scenario file, the skill must present the plan to the user and wait for explicit approval:
+
+```md
+## Mocking Plan
+- Target Scope: <name of flow or component, e.g. Notification Center multi-role>
+- Endpoints to Intercept:
+  * `POST /api/v1/auth/login` -> 200 (Success by role), 401 (Invalid creds)
+  * `GET /api/v1/notifications` -> 200 (12 typed items), 400/401/403/500/503 (Resilience), Network Abort
+  * `PATCH /api/v1/notifications/read-all` -> 200 (Success), 500 (UI fallback)
+- Data Strategy:
+  * Static typed mocks (`as const`) under `tests/data/notifications.mock.ts`
+  * Error scenarios under `tests/data/backend-error-scenarios.mock.ts`
+- Fixture & Architecture:
+  * `NotificationApi` fixture with synchronous rule registration in memory (`mockLogin`, `mockNotifications`)
+  * Fail-loud fallback with 501 status for unmocked endpoints
+- Proposed Files (English kebab-case only):
+  * `tests/specs/notification-center-mock-scenarios.spec.ts`
+  * `tests/fixtures/notification-api.fixture.ts`
+  * `tests/types/notification.types.ts`
+- Route Isolation & Cleanup Strategy:
+  * Per-test Playwright context (routes released automatically)
+- Visual Verification Target:
+  * Screenshot of notification panel in Med_Capital state after badge stabilization and complete rendering
+- Open Questions / Assumptions: <list or none>
+```
+
+Rules:
+- Call `scripts/prepare-mock-plan.sh <target> <plan-id> <scope> <endpoints-json> <data-strategy>` to prepare.
+- Wait for explicit user approval before proceeding; the run stays `planned` until approved.
+- Call `scripts/approve-mock-plan.sh <run-root>` to record approval.
+- If the user rejects the plan, return to inspection; do not retry with a cosmetic re-plan.
+- All mock filenames must use English words in kebab-case. Non-English names block file creation.
+
 ## Scenario Control and Proof
 
 Run these local scripts from the resolved skill root so a simulated response remains attributable to one scenario, one observed request, and one cleanup outcome. State persists only under `<target>/docs/mocking/runs/<run-id>`. After inputs are confirmed, call `validate-mock-scenario.sh <target> <scope> <pattern> <intent> <cli|code> <cleanup-strategy>`; missing/safe-invalid inputs block with `2`/`5`, and stale state exits `3`. During exercise call `capture-mock-exercise.sh <run-root> <request-evidence> <ui-evidence>`; both evidence files must be current-run artifacts. In code mode call `check-mock-code.sh <run-root>` after edits. For test-code verification call `run-affected-suite.sh <run-root> <affected-selection>`; it must run without a reporter override and reject a missing or stale `<target>/playwright-report/index.html`. Before reporting call `verify-mock-outcome.sh <run-root>`; no route hit or UI evidence exits `1`. Always call `cleanup-mock-session.sh <run-root> <route-unroute-or-isolation-proof>`; cleanup failure exits `4`, otherwise it transitions to `verified`. Before `complete`, call `complete-mock-session.sh <run-root> <files-json> confirmed`; it runs the git persistence checkpoint and requires report-review confirmation. On failure call `diagnose-mock-failure.sh <run-root>` to preserve the scenario and write the exact retry action. Exit codes are `0` continue, `1` domain failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid usage/state; every non-zero gate blocks completion.
+
+## Visual Settling Policy (UI Stabilization Before Capture)
+
+Before any screenshot or visual validation in a mocked flow:
+1. Wait for the mocked component (e.g. error toast, notification badge) to become visible: `await expect(notificationCenter.panel).toBeVisible()`
+2. Wait for data stabilization: `await expect(notificationCenter.items()).toHaveCount(expectedCount)`
+3. Wait for CSS transitions to complete: `await page.evaluate(() => document.fonts.ready)`
+4. Only then capture the screenshot or perform visual assertions.
+
+Fail-loud on timeout; do not suppress wait errors. Unstable visual state is evidence of a deeper issue and must be diagnosed, not hidden.
+
+## HTML Report Freshness Gate
+
+Before completing a mock scenario:
+1. Validate that `playwright-report/index.html` exists and is fresh (mtime after run start).
+2. Ask the user: *"I've verified that the HTML report with all visual evidence and traces is fresh and ready. Would you like me to open it interactively now?"*
+3. If the user confirms, **open the report directly** in the environment (or browser) without requiring the user to run a command manually.
+4. Clean up the background report server when done.
 
 ## Tooling Policy: playwright-cli first
 

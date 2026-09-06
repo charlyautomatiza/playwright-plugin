@@ -8,6 +8,49 @@ allowed-tools: Bash(playwright-cli:*)
 
 Purpose: run project-agnostic exploratory functional testing with evidence, without changing source code or infrastructure.
 
+## Plan Gate (mandatory)
+
+Before executing exploratory flows, the skill must present the plan and wait for explicit approval:
+
+```md
+## Exploratory Test Plan
+- Scope: <modules and routes to explore>
+- Target URL & Environment: <URL + validated ports>
+- Ordered Critical Flows:
+  1. <Flow 1: Main happy path>
+  2. <Flow 2: Error handling and access barriers>
+  3. <Flow 3: Navigation and responsive behavior>
+- Positive & Negative Scenarios per Flow: <detail of variants>
+- Pass/Fail Criteria: <observable acceptance criteria>
+- Evidence Artifacts: `docs/testing/exploratory-<flow>-<timestamp>.md` + `docs/testing/screenshots/<flow-id>/*.png`
+- Hand-off Contract: `docs/testing/runs/<run-id>/handoff.json`
+- Open Questions / Risk Factors: <fragile selectors, async issues>
+```
+
+Rules:
+- Call `scripts/prepare-exploration.sh <target-project> <url> <plan-id> <scope>` to prepare the plan.
+- Wait for explicit user approval before proceeding; the run stays `planned` until approved.
+- Call `scripts/approve-exploration-plan.sh <run-root>` to record approval.
+- If the user rejects the plan, return to inspection; do not retry without addressing stated gaps.
+
+## Visual Settling Policy (UI Stabilization Before Capture)
+
+Before capturing exploratory evidence screenshots:
+1. Wait for page navigation transitions to complete: `await page.waitForLoadState('domcontentloaded')`
+2. Wait for loading spinners or progress bars to disappear: `await expect(page.locator('.spinner')).not.toBeVisible()`
+3. Wait for key content to stabilize: `await expect(page.locator('[role="main"]')).toBeVisible()`
+4. Only then take the screenshot for evidence.
+
+This ensures that captured exploratory evidence is visually clear and represents the final, stable state of the flow.
+
+## HTML Report Freshness Gate
+
+When providing exploratory evidence in `docs/testing/exploratory-*.md`:
+1. Embed screenshots as relative Markdown image links within the report.
+2. Verify all evidence artifacts exist under `docs/testing/runs/<run-id>/`.
+3. After final report generation, ask the user: *"I've prepared the exploratory evidence with screenshots and a handoff contract. Would you like me to open the report now?"*
+4. If confirmed, open the report directly for immediate review.
+
 ## Critical Quality Rules
 
 - `playwright-cli` is the default browser automation path; `npx` is reserved for package-local runner commands, not a substitute for browser exploration.
