@@ -8,4 +8,5 @@ if [[ "$confirmation" != "confirmed" ]]; then
 fi
 "$root/check-persistence.sh" "$run"
 state status "$run" complete 'Suite run completed after report review and persistence checkpoint'
+"$root/complete-plan.sh" "$run" "pass" "runs/${run##*/}/report.json"
 printf '%s\n' 'Suite run marked complete.'

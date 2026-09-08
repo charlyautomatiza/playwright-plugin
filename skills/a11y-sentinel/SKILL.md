@@ -10,6 +10,8 @@ Purpose: enforce accessibility quality as a first-class testing layer in Playwri
 
 ## Plan Gate (mandatory)
 
+Before preparing a new scope, call `scripts/resolve-plan-continuity.sh <target> <scope>`. Exit `3` reports an open plan and requires an explicit resume, discard, or supersede decision. Plans live under `docs/a11y/plans/<YYYYMMDD-HHMMSS>-<scope>/` as `plan.json` and `plan.md`; runs link them with `plan_ref`.
+
 Before running accessibility audits, the skill must present the plan and wait for explicit approval:
 
 ```md
@@ -33,6 +35,7 @@ Rules:
 - Wait for explicit user approval before executing; the run stays `planned` until approved.
 - Call `scripts/approve-a11y-plan.sh <run-root>` to record approval.
 - If the user rejects the plan, return to inspection; do not retry without addressing stated gaps.
+- The run remains `planned` until approval; approval and completion update both the machine plan and its Markdown document.
 
 ## Visual Settling Policy (UI Stabilization Before A11y Scan)
 
@@ -73,7 +76,7 @@ Keep the final rendered state and the issue summary together so the next reviewe
 
 ## Session continuity and evidence requirements
 
-Keep the audit trail lightweight but stable: a small progress file in the chosen output path, for example `docs/a11y/progress.md`, recording the routes audited, current violations, accepted risks, and pending remediation. This keeps the review coherent across sessions and prevents repeated rechecks of the same flows without a memory of prior results.
+Keep the persisted audit plan and run state as the stable audit trail for routes, violations, accepted risks, and pending remediation. Do not create a second `progress.md` source of truth.
 
 If a verified exploratory handoff exists, it can provide secondary route context before the a11y audit begins, but it may not replace the live semantic inspection of the current page, keyboard traversal, or the actual axe scan. The a11y check must still run against the current target and the result must be based on the current DOM. Discard any handoff that is stale, scoped differently, or contradictory to the app's current structure.
 

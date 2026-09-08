@@ -27,12 +27,23 @@ if (fs.existsSync(latestPath)) {
     }
   }
 }
-const runId = `${new Date().toISOString().replace(/[-:.]/g, '').replace('Z', 'Z')}-${scope.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+const timestamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+const runId = `${timestamp}-${scope.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
 const runRoot = path.join(root, 'runs', runId);
 fs.mkdirSync(path.join(runRoot, 'commands'), { recursive: true });
 fs.mkdirSync(path.join(runRoot, 'artifacts'), { recursive: true });
 const now = new Date().toISOString();
-const state = { schema_version: 1, skill: 'exploratory-testgen', run_id: runId, status: 'planned', started_at: now, updated_at: now, target_project: path.resolve(target), scope: { name: scope, plan_id: planId, flows: [] }, inputs: { output_root: output }, commands: [], artifacts: [], result: null, blockers: [], cleanup: { required: true, status: 'pending' }, next_action: 'Run readiness checks' };
+const planDir = path.join(root, 'plans', runId);
+fs.mkdirSync(planDir, { recursive: true });
+const plan = { schema_version: 1, skill: 'exploratory-testgen', plan_id: planId, scope, status: 'planned', created_at: now, approved_at: null, completed_at: null, run_id: null, superseded_by: null, target_project: path.resolve(target), document: 'plan.md', exploration: { target_url: null, flows: [], pass_fail_criteria: [], evidence_plan: { output_root: output }, risks: [] } };
+fs.writeFileSync(path.join(planDir, 'plan.json'), JSON.stringify(plan, null, 2));
+const indexPath = path.join(root, 'plans', 'index.json');
+const index = fs.existsSync(indexPath) ? JSON.parse(fs.readFileSync(indexPath, 'utf8')) : { schema_version: 1, plans: [] };
+index.plans = index.plans.filter(entry => entry.plan_id !== planId);
+index.plans.push({ plan_id: planId, scope, status: 'planned', document: path.relative(root, path.join(planDir, 'plan.md')) });
+fs.writeFileSync(indexPath, JSON.stringify(index, null, 2));
+fs.writeFileSync(path.join(planDir, 'plan.md'), `# Exploratory Test Plan - ${scope}\n\n- Plan ID: ${planId}\n- Created at: ${now}\n- Approved at: -\n- Status: planned\n- Run ID: -\n- Target project: ${path.resolve(target)}\n\n## Exploratory Test Plan\n- Scope: ${scope}\n- Target URL and environment: pending input\n- Ordered critical flows: pending input\n- Pass/fail criteria: pending input\n- Evidence output: ${output}\n`);
+const state = { schema_version: 1, skill: 'exploratory-testgen', run_id: runId, status: 'planned', started_at: now, updated_at: now, target_project: path.resolve(target), plan_ref: path.relative(root, path.join(planDir, 'plan.json')), scope: { name: scope, plan_id: planId, flows: [] }, inputs: { output_root: output }, commands: [], artifacts: [], result: null, blockers: [], cleanup: { required: true, status: 'pending' }, next_action: 'Await explicit plan approval' };
 fs.writeFileSync(path.join(runRoot, 'state.json'), JSON.stringify(state, null, 2));
 fs.writeFileSync(latestPath, JSON.stringify({ run_id: runId, state: path.relative(root, path.join(runRoot, 'state.json')) }, null, 2));
 console.log(runRoot);
@@ -45,7 +56,7 @@ update_state() {
 const fs = require('node:fs'); const path = require('node:path');
 const [root, status, next] = process.argv.slice(2); const file = path.join(root, 'state.json');
 if (!fs.existsSync(file)) process.exit(5); const state = JSON.parse(fs.readFileSync(file, 'utf8'));
-const transitions = { planned: ['running', 'blocked'], running: ['blocked', 'failed', 'verified'], blocked: ['running'], failed: ['running'], verified: ['complete'] };
+const transitions = { planned: ['approved', 'running', 'blocked', 'superseded', 'abandoned'], approved: ['running', 'superseded', 'abandoned'], running: ['blocked', 'failed', 'verified'], blocked: ['running'], failed: ['running'], verified: ['complete'], complete: [], superseded: [], abandoned: [] };
 if (!(transitions[state.status] || []).includes(status) && state.status !== status) process.exit(5);
 state.status = status; state.next_action = next; state.updated_at = new Date().toISOString(); fs.writeFileSync(file, JSON.stringify(state, null, 2));
 NODE

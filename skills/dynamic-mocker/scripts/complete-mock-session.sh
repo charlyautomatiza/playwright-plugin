@@ -8,4 +8,5 @@ if [[ "$confirmation" != "confirmed" ]]; then
 fi
 "$root/check-persistence.sh" "$run" "$files_json"
 mock_state status "$run" complete 'Mock session completed after report review and persistence checkpoint'
+"$root/complete-plan.sh" "$run" "route_hits=$(node -e "const s=require('$run/state.json');process.stdout.write(String(s.result.route_hits))"), ui_observed=$(node -e "const s=require('$run/state.json');process.stdout.write(String(s.result.ui_observed))")" "runs/${run##*/}/artifacts/"
 printf '%s\n' 'Mock session marked complete.'

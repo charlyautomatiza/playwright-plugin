@@ -10,6 +10,8 @@ Purpose: run project-agnostic exploratory functional testing with evidence, with
 
 ## Plan Gate (mandatory)
 
+Before preparing a new run, call `scripts/resolve-plan-continuity.sh <target-project> <scope> [output-root]`. Exit `3` reports an open plan and requires an explicit resume, discard, or supersede decision. Plans live under `<output-root>/plans/<YYYYMMDD-HHMMSS>-<scope>/` as `plan.json` and `plan.md`; each run links its plan through `plan_ref`.
+
 Before executing exploratory flows, the skill must present the plan and wait for explicit approval:
 
 ```md
@@ -32,6 +34,7 @@ Rules:
 - Wait for explicit user approval before proceeding; the run stays `planned` until approved.
 - Call `scripts/approve-exploration-plan.sh <run-root>` to record approval.
 - If the user rejects the plan, return to inspection; do not retry without addressing stated gaps.
+- `prepare-exploration.sh` leaves the run `planned`; only approval may transition it to execution.
 
 ## Visual Settling Policy (UI Stabilization Before Capture)
 
@@ -71,7 +74,7 @@ Keep the final-state screenshot or captured state as the evidence boundary for t
 
 Treat the run record as the continuity layer for an approved exploration: commands run from the target project and write only to `<output>/runs/<run-id>/` plus `<output>/latest.json`. Resolve the skill root before invoking commands.
 
-1. After explicit plan approval, run `scripts/prepare-exploration.sh <target-project> <url> <plan-id> <scope> [output-root]`. It creates a `planned` record, checks `playwright-cli` and readiness, then transitions to `running`; exit `2` blocks for missing inputs/tools/readiness and exit `3` blocks for stale scope state.
+1. Run `scripts/prepare-exploration.sh <target-project> <url> <plan-id> <scope> [output-root]`. It creates a `planned` record and checks readiness without starting execution; after approval, transition the run to `running`. Exit `2` blocks for missing inputs/tools/readiness and exit `3` blocks for stale scope state.
 2. After every meaningful browser action, run `scripts/record-exploration-step.sh <run-root> <flow-id> <action> <verified|blocked|deferred> [artifact-relative-to-run]`. It appends the ordered ledger; invalid IDs, status, or artifacts exit `5` and block continuation.
 3. Before delivery, write `<run-root>/report.md` and run `scripts/validate-exploration-evidence.sh <run-root>`. Exit `0` transitions to `verified` and atomically emits `<run-root>/handoff.json`; exit `1` records failed flow evidence and exit `2` records a report blocker.
 4. For interrupted or failed work, run `scripts/resume-exploration.sh <run-root>`. It preserves observations and moves `blocked` or `failed` back to `running` with the exact next action. Do not restart or delete prior evidence.
@@ -81,11 +84,11 @@ Exit codes are consistent: `0` continue, `1` verification failed, `2` missing re
 
 ## Session continuity and completion gate
 
-Keep a lightweight state ledger in the chosen report directory, for example `docs/testing/progress.md`, with the same structure each run:
+Keep the persisted plan and run state as the continuity ledger in the chosen report directory:
 - Done: flows checked and approved.
 - In progress: flows currently being validated or re-tested.
 - Pending: flows not yet executed or waiting for approval.
-- Blockers: environment or access issues that stopped execution.
+- Blockers: environment or access issues that stopped execution. Do not create a second informal `progress.md` source of truth.
 
 This lets a later session continue from evidence instead of rediscovering the same app surface from zero.
 

@@ -18,7 +18,8 @@ find "$run" -type f \( -name '*.ts' -o -name '*.js' \) 2>/dev/null | while IFS= 
   if grep -Eqi "password|token|secret|api[_-]?key|@.*\.|(bearer\s+[A-Za-z0-9._-]+)" "$file" && [[ "$file" != *".env"* ]] && [[ "$file" != *"env/"* ]]; then
     echo "Potential secret literal in $file" >&2; exit 1
   fi
-  if grep -Eqi "--update-snapshots|update-snapshots" "$file" && ! grep -Eqi "baseline.*approved|approved.*baseline" "$run/plan.json" 2>/dev/null; then
+  plan_file=$(node -e "const fs=require('node:fs'),path=require('node:path'),stateFile=process.argv[1];const s=JSON.parse(fs.readFileSync(stateFile));process.stdout.write(path.resolve(path.dirname(stateFile),'..','..',s.plan_ref||''))" "$state_file")
+  if grep -Eqi "--update-snapshots|update-snapshots" "$file" && ! grep -Eqi "baseline.*approved|approved.*baseline" "$plan_file" 2>/dev/null; then
     echo "Unapproved snapshot update in $file" >&2; exit 1
   fi
   if grep -Eqi "serious.*\|\|.*critical|critical.*\|\|.*serious|impact === 'serious'|impact === \"serious\"" "$file"; then
@@ -29,8 +30,9 @@ find "$run" -type f \( -name '*.ts' -o -name '*.js' \) 2>/dev/null | while IFS= 
 done
 
 # quick scope check: if approved plan exists, code files cannot include layer names outside it.
-if [[ -f "$run/plan.json" ]]; then
-  plan_layers=$(node -e "const fs=require('node:fs');const p=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));console.log((p.layers||[]).join(','));" "$run/plan.json")
+plan_file=$(node -e "const fs=require('node:fs'),path=require('node:path'),stateFile=process.argv[1];const s=JSON.parse(fs.readFileSync(stateFile));process.stdout.write(path.resolve(path.dirname(stateFile),'..','..',s.plan_ref||''))" "$state_file")
+if [[ -f "$plan_file" ]]; then
+  plan_layers=$(node -e "const fs=require('node:fs');const p=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));console.log((p.suite?.layers||[]).join(','));" "$plan_file")
   if [[ -n "$plan_layers" ]]; then
     while IFS= read -r file; do
       for layer in ui api a11y visual performance security; do
@@ -43,6 +45,6 @@ if [[ -f "$run/plan.json" ]]; then
 fi
 
 # require plan approval before audit passes
-node -e "const fs=require('node:fs');const s=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));if(s.status !== 'approved') process.exit(1);" "$state_file" || { echo 'Plan approval missing'; exit 1; }
+node -e "const fs=require('node:fs');const p=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));if(p.status !== 'approved') process.exit(1);" "$plan_file" || { echo 'Plan approval missing'; exit 1; }
 
 echo "Generated suite passed audit checks"

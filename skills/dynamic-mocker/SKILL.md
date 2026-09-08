@@ -10,6 +10,8 @@ Purpose: enable realistic frontend test scenarios when APIs are unavailable, uns
 
 ## Plan Gate (mandatory)
 
+Before preparing a new scope, call `scripts/resolve-plan-continuity.sh <target> <scope>`. Exit `3` reports an open plan and requires an explicit resume, discard, or supersede decision. Plans live under `docs/mocking/plans/<YYYYMMDD-HHMMSS>-<scope>/` as `plan.json` and `plan.md`; runs link them with `plan_ref`.
+
 Before creating or modifying any mock scenario file, the skill must present the plan to the user and wait for explicit approval:
 
 ```md
@@ -41,6 +43,7 @@ Rules:
 - Wait for explicit user approval before proceeding; the run stays `planned` until approved.
 - Call `scripts/approve-mock-plan.sh <run-root>` to record approval.
 - If the user rejects the plan, return to inspection; do not retry with a cosmetic re-plan.
+- The run remains `planned` until approval; approval and completion update both the machine plan and its Markdown document.
 - All mock filenames must use English words in kebab-case. Non-English names block file creation.
 
 ## Scenario Control and Proof
@@ -88,7 +91,7 @@ The final check should confirm that the mocked data produced the expected visibl
 
 ## Session state and cleanup discipline
 
-Keep a compact mock ledger under the chosen output root, for example `docs/mocking/progress.md`, with the endpoint pattern, simulated intent, current status, and any cleanup needed. This is the working memory that keeps mock scenarios reproducible across sessions and prevents leaked routes from silently affecting later work.
+Keep the persisted mock plan and run state as the ledger for endpoint pattern, simulated intent, current status, and cleanup. Do not create a second `progress.md` source of truth.
 
 The implementation order remains goal-driven: confirm the intent, choose the path (CLI-first or test-code), apply the route interception, verify the resulting UI behavior, and document the outcome. The conversation should capture not only the mock payload but also the exact user-visible state the mock is meant to validate.
 

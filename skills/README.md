@@ -11,6 +11,22 @@ This directory is the plugin skillset entry for Claude Code.
 - `a11y-sentinel`: accessibility checks with axe-core and semantic assertions.
 - `visual-guard`: screenshot regression strategy and baseline management.
 
+Every skill persists its domain-specific plan in the target project's `docs/`
+tree. The plan directory contains a dated `plan.json` and `plan.md`; each run
+references it through `plan_ref`. Open scopes are resolved before a new run,
+and completion records the result and evidence in the plan document.
+
+## Plan persistence
+
+Each skill persists its approved Plan Gate in the target project's own `docs/`
+tree. The plan directory contains a dated `plan.json` and a human-readable
+`plan.md`; the run's `state.json` links to it through `plan_ref`. Re-running a
+scope with an open plan returns exit code `3` and a summary so the agent can
+resume, abandon, or supersede the existing plan without losing evidence.
+
+The locations are `docs/testing/plans/`, `docs/testing/suite-builder/plans/`,
+`docs/mocking/plans/`, `docs/a11y/plans/`, and `docs/visual/plans/` respectively.
+
 ## Structural rules
 
 - Each skill is self-contained.

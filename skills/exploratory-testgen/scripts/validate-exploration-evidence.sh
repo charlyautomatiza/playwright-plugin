@@ -123,3 +123,5 @@ state.next_action = 'Handoff recorded and available as secondary evidence';
 state.updated_at = new Date().toISOString();
 fs.writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`);
 NODE
+result=$(node -e "const h=require('$run_root/handoff.json');process.stdout.write(h.source_status)")
+"$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/complete-plan.sh" "$run_root" "$result" "runs/${run_root##*/}/handoff.json"

@@ -10,6 +10,8 @@ Purpose: add reliable visual regression coverage using modern Playwright pattern
 
 ## Plan Gate (mandatory)
 
+Before preparing a new scope, call `scripts/resolve-plan-continuity.sh <target> <scope>`. Exit `3` reports an open plan and requires an explicit resume, discard, or supersede decision. Plans live under `docs/visual/plans/<YYYYMMDD-HHMMSS>-<scope>/` as `plan.json` and `plan.md`; runs link them with `plan_ref`.
+
 Before running visual regression tests or comparisons, the skill must present the plan and wait for explicit approval:
 
 ```md
@@ -34,6 +36,7 @@ Rules:
 - Call `scripts/approve-visual-plan.sh <run-root>` to record plan approval.
 - Baseline updates require separate approval via `scripts/approve-baseline-update.sh`.
 - If the user rejects the plan, return to inspection; do not retry without addressing stated gaps.
+- The run remains `planned` until approval; approval and completion update both the machine plan and its Markdown document.
 
 ## HTML Report Freshness Gate
 
@@ -63,7 +66,7 @@ A visual failure is not a reason to remove the case. If the product is wrong, tr
 
 ## Session state and evidence contract
 
-Keep a visual ledger in the output tree, for example `docs/visual/progress.md`, recording the visual scopes checked, baseline status, current comparison result, and any follow-up review required. This preserves continuity between runs and lets the next session know whether a given screen is stable, needs review, or is waiting for a baseline refresh.
+Keep the persisted visual plan and run state as the ledger for scopes checked, baseline status, comparison result, and follow-up review. Do not create a second `progress.md` source of truth.
 
 Optional exploratory evidence may be consulted before a visual comparison begins, but only as secondary context. If a handoff conflicts with the current route, viewport, or rendering state, the current app state wins and the handoff is ignored. The visual check still relies on the live screenshot, the current baseline, and the actual comparison output.
 
