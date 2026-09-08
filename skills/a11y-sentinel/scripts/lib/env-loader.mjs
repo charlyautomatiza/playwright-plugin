@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
 function parseValue(value) {
   const trimmed = value.trim();
@@ -82,7 +81,6 @@ function runWithEnv(target, command, args) {
   child.on('error', error => { console.error(`ERROR: unable to start ${command}: ${error.message}`); process.exitCode = 1; });
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 export default function main(argv = process.argv.slice(2)) {
   const [mode, target, ...args] = argv;
   if (!target || !fs.existsSync(target)) {
@@ -97,4 +95,4 @@ export default function main(argv = process.argv.slice(2)) {
   }
 }
 
-if (isMain) main();
+if (process.argv[2] === '--diagnose' || process.argv[2] === '--run') main();
