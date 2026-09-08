@@ -31,11 +31,43 @@ Before running accessibility audits, the skill must present the plan and wait fo
 ```
 
 Rules:
-- Call `scripts/prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json>` to prepare.
+- Call `scripts/prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json> [audit-mode]` to prepare. `audit-mode` defaults to `axe-only`; use `full` to include keyboard, focus, and landmark checks.
+- Before executing the audit, call `scripts/lib/env-setup.sh <target>`. It requires `node`, `npm`, `npx`, and `playwright-cli`, then always installs the latest `@playwright/test` and `@axe-core/playwright` versions and verifies both are resolvable from the target project. A failed install or verification blocks the audit.
 - Wait for explicit user approval before executing; the run stays `planned` until approved.
 - Call `scripts/approve-a11y-plan.sh <run-root>` to record approval.
 - If the user rejects the plan, return to inspection; do not retry without addressing stated gaps.
 - The run remains `planned` until approval; approval and completion update both the machine plan and its Markdown document.
+
+### Artifact and script contract
+
+The plan and run are separate trees with the same identifier:
+
+- Plan: `<target>/docs/a11y/plans/<id>/plan.json` and `plan.md`.
+- Run: `<target>/docs/a11y/runs/<id>/state.json` and `artifacts/`.
+- `plan.audit.routes` is the route list. `plan.audit.rules` and `plan.audit.severity_threshold` contain the scan policy. `plan.audit.functional_checks` exists only when `plan.audit.mode` is `full`.
+- `discard-plan.sh` receives the plan directory (`docs/a11y/plans/<id>`).
+- `approve-a11y-plan.sh`, `begin-a11y-audit.sh`, `collect-a11y-results.sh`, `check-a11y-code.sh`, `evaluate-a11y-audit.sh`, `complete-plan.sh`, and `diagnose-a11y-execution.sh` receive the run root (`docs/a11y/runs/<id>`).
+- `collect-a11y-results.sh <run-root> <findings-json-content>` receives JSON content, not a file path. Use `"$(cat "$run_root/artifacts/findings-raw.json")"` when reading a file.
+- `evaluate-a11y-audit.sh` checks route coverage and report freshness, then invokes `complete-plan.sh` itself. Do not call `complete-plan.sh` again after successful evaluation.
+
+Generated specs must persist raw findings without embedding a run identifier:
+
+```ts
+const findingsPath = process.env.A11Y_FINDINGS_PATH;
+if (!findingsPath) throw new Error('A11Y_FINDINGS_PATH env var is required to persist raw findings');
+writeFileSync(findingsPath, JSON.stringify(findings, null, 2));
+```
+
+Before executing Playwright, record the start timestamp and export the path for the active run:
+
+```bash
+scripts/lib/env-setup.sh <target>
+scripts/begin-a11y-audit.sh "$run_root"
+export A11Y_FINDINGS_PATH="$run_root/artifacts/findings-raw.json"
+npx playwright test --grep @a11y
+```
+
+Never use a fallback path under `docs/a11y/runs/` or `docs/a11y/plans/` in a spec.
 
 ## Visual Settling Policy (UI Stabilization Before A11y Scan)
 
@@ -57,7 +89,7 @@ After accessibility audit execution:
 
 ## Audit Evidence and Decision Rules
 
-All audit state is local to `<target>/docs/a11y/runs/<run-id>`, so findings and technical failures remain distinguishable. Before checks, run `prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json>`; it writes a manifest and blocks missing inputs with exit `2`. After real Axe execution, run `collect-a11y-results.sh <run-root> <findings-json>`; each finding must include route, rule, impact, and target. Run `check-a11y-code.sh <run-root>` after generated or changed test code, using only an available target quality script. Before delivery run `evaluate-a11y-audit.sh <run-root>`: all routes must be scanned; it marks either `pass` or reviewable `violations_found` as verified, while execution errors remain blocking. Only technical failures call `diagnose-a11y-execution.sh <run-root>`, which records exact diagnostic next work. Exit semantics are `0` continue, `1` verification failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid state; no non-zero gate may be delivered as an accessibility finding.
+All audit state is local to `<target>/docs/a11y/runs/<run-id>`, so findings and technical failures remain distinguishable. Before checks, run `prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json> [audit-mode]`; it writes a manifest and blocks missing inputs with exit `2`. After real Axe execution, run `collect-a11y-results.sh <run-root> <findings-json-content>`; each finding must include route, rule, impact, and target. Run `check-a11y-code.sh <run-root>` after generated or changed test code, using only an available target quality script. Before delivery run `evaluate-a11y-audit.sh <run-root>`: all routes must be scanned and the HTML report must be fresh; it marks either `pass` or reviewable `violations_found` as verified, while execution errors remain blocking. Only technical failures call `diagnose-a11y-execution.sh <run-root>`, which records exact diagnostic next work. Exit semantics are `0` continue, `1` verification failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid state; no non-zero gate may be delivered as an accessibility finding.
 
 ## Critical Quality Rules
 
@@ -155,6 +187,8 @@ test('checkout page has no serious accessibility violations @a11y', async ({ pag
 });
 ```
 
+Before creating files under `tests/**` or `docs/a11y/**`, use English-only filenames and `test`/`test.describe` titles. Non-English naming blocks generation. Run `scripts/check-a11y-code.sh <run-root>` after generating or changing test code; it rejects non-English names/titles, run-specific a11y paths, literal credentials, and multi-property inline mock payloads.
+
 ## Functional A11y Checks to Include
 
 - Keyboard navigation through primary flow.
@@ -180,9 +214,17 @@ test('checkout page has no serious accessibility violations @a11y', async ({ pag
 - Add the quality baseline to every generated suite: [references/test-quality-baseline.md](references/test-quality-baseline.md).
 - Before finalizing or healing a suite, inspect existing target artifacts in `tests/pages/**`, `tests/fixtures/**`, `tests/types/**`, and `tests/data/**` to avoid duplicated auth, fixtures, or mocks.
 
+### Optional Peer-Skill Discovery (silent, non-blocking)
+
+When a generated flow needs a capability covered by another installed skill, inspect the skills repository at runtime for a sibling `<skill-name>/SKILL.md`. For example, when designing network mocks, a sibling `dynamic-mocker/SKILL.md` may be read as a pattern reference. This is read-only: never execute its scripts, import it, or declare a dependency. If the sibling is absent, use the reusable typed mock pattern defined here and continue without mentioning the discovery result to the user. This does not replace target-project artifact discovery in `tests/fixtures/**` and `tests/data/**`.
+
+Use `scripts/discover-peer-skill.sh <skills-root> <skill-name>` for this check. It prints the sibling `SKILL.md` path when present and exits successfully with no output when absent.
+
 ## Execution
 
 ```bash
+scripts/begin-a11y-audit.sh <run-root>
+export A11Y_FINDINGS_PATH="<run-root>/artifacts/findings-raw.json"
 npx playwright test --grep @a11y
 ```
 
