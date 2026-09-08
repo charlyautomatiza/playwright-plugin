@@ -18,6 +18,15 @@ check_tool() {
 check_tool node || exit 2
 check_tool playwright-cli || exit 2
 
+loader="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env-loader.mjs"
+diagnostic_status=0
+node "$loader" --diagnose "$target" || diagnostic_status=$?
+if [[ "$diagnostic_status" -ne 0 ]]; then
+  [[ "$diagnostic_status" -eq 2 ]] || exit "$diagnostic_status"
+  echo "WARN: required environment variables are missing; Playwright execution may be blocked" >&2
+fi
+echo "INFO: env files are diagnosed here only; launch Playwright through run-a11y-audit.sh to inherit them"
+
 if [[ -f "$target/pnpm-lock.yaml" ]]; then
   check_tool pnpm || exit 2
   install_command=(pnpm add -D @playwright/test@latest @axe-core/playwright@latest)

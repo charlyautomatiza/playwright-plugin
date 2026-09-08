@@ -27,7 +27,8 @@ if (op === 'init') {
     schema_version: 1, skill: 'a11y-sentinel', plan_id: id, scope, status: 'planned',
     created_at: now, approved_at: null, completed_at: null, run_id: null,
     superseded_by: null, target_project: path.resolve(target), document: 'plan.md',
-    audit: { routes, rules, severity_threshold: 'serious', mode: auditMode, ...(auditMode === 'full' ? { functional_checks: ['keyboard', 'focus', 'landmarks'] } : {}) }
+    audit: { routes, rules, severity_threshold: 'serious', mode: auditMode, ...(auditMode === 'full' ? { functional_checks: ['keyboard', 'focus', 'landmarks'] } : {}) },
+    auth: { strategy: 'pending-confirmation', required_keys: [] }
   };
   fs.mkdirSync(path.join(runRoot, 'artifacts'), { recursive: true });
   fs.mkdirSync(path.join(runRoot, 'commands'), { recursive: true });
@@ -43,7 +44,7 @@ if (op === 'init') {
     schema_version: 1, skill: 'a11y-sentinel', run_id: id, status: 'planned',
     started_at: now, updated_at: now, target_project: path.resolve(target),
     plan_ref: path.relative(root, path.join(planDir, 'plan.json')),
-    scope: { name: scope, routes }, inputs: { rules, mode: auditMode }, commands: [],
+    scope: { name: scope, routes }, inputs: { rules, mode: auditMode }, auth: { strategy: 'pending-confirmation', required_keys: [] }, commands: [],
     artifacts: ['artifacts/audit-manifest.json'], result: null, blockers: [],
     cleanup: { required: false, status: 'not_applicable' }, next_action: 'Await explicit plan approval'
   };

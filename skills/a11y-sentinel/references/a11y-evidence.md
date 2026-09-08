@@ -34,8 +34,8 @@ Tag accessibility tests for selective execution:
 test('checkout page has no serious violations @a11y', async ({ page }) => { ... });
 ```
 
-Run only accessibility tests in CI:
+Run only accessibility tests through the skill runner in CI:
 
 ```bash
-npx playwright test --grep @a11y
+scripts/run-a11y-audit.sh <run-root> "@a11y"
 ```

@@ -32,7 +32,7 @@ Before running accessibility audits, the skill must present the plan and wait fo
 
 Rules:
 - Call `scripts/prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json> [audit-mode]` to prepare. `audit-mode` defaults to `axe-only`; use `full` to include keyboard, focus, and landmark checks.
- Before executing the audit, call `scripts/lib/env-setup.sh <target>`. It requires `node`, `playwright-cli`, and the package manager declared by the target lockfile (`pnpm`, `yarn`, or `npm`). It first verifies that `@playwright/test` and `@axe-core/playwright` are declared and resolvable from the target project. Only when verification fails should it install the missing a11y dependencies with the target package manager, then verify again. An install failure is blocking only if the dependencies remain unavailable after the retry verification.
+ Before executing the audit, call `scripts/lib/env-setup.sh <target>`. It requires `node`, `playwright-cli`, and the package manager declared by the target lockfile (`pnpm`, `yarn`, or `npm`). It detects supported target `.env*` files without printing values, then verifies that `@playwright/test` and `@axe-core/playwright` are declared and resolvable from the target project. Only when verification fails should it install the missing a11y dependencies with the target package manager, then verify again. An install failure is blocking only if the dependencies remain unavailable after the retry verification.
 - Wait for explicit user approval before executing; the run stays `planned` until approved.
 - Call `scripts/approve-a11y-plan.sh <run-root>` to record approval.
  Install dependencies before using the import examples in this file. Use the same package manager as the target project:
@@ -62,10 +62,20 @@ Before executing Playwright, record the start timestamp and export the path for 
 
 ```bash
 scripts/lib/env-setup.sh <target>
-scripts/begin-a11y-audit.sh "$run_root"
-export A11Y_FINDINGS_PATH="$run_root/artifacts/findings-raw.json"
-npx playwright test --grep @a11y
+scripts/run-a11y-audit.sh "$run_root" "@a11y"
 ```
+
+`env-setup.sh` is a diagnostic preflight and cannot modify the calling shell. `run-a11y-audit.sh` is the only supported execution path: it reads `target_project` from `state.json`, loads the target environment in the child process that starts Playwright, injects `A11Y_FINDINGS_PATH`, selects `pnpm`, `yarn`, or `npx` from the target lockfile, and writes command logs under the run root. Do not invoke the Playwright test command directly for a skill-managed audit.
+
+Supported environment files are `.env`, `.env.test`, `.env.test.local`, `.env.local`, `.env.development`, `.env.development.local`, `.env.production`, and `.env.production.local`. With no `NODE_ENV`, the loader uses `test`; local files override base and environment files. A variable already present in a usable target env file must not be requested as a manual shell export.
+
+### Authentication readiness
+
+Before requesting plan approval, inspect the audit scope for protected routes, login flows, roles, `storageState`, auth fixtures, setup files, and `process.env.*` references in relevant tests. If the mechanism is inferable, include this safe confirmation in the plan:
+
+`Auth readiness: inferred from <files>; please confirm these env vars/fixtures are already managed locally before execution.`
+
+If it is not inferable, stop before execution and ask whether auth should use environment variables, an existing storage-state/auth fixture, approved mocked auth, or another user-provided mechanism. Never request or record secret values. Persist only `auth.strategy` and `auth.required_keys` (names only) in plan metadata; new plans default to `pending-confirmation` until the user confirms the strategy.
 
 Never use a fallback path under `docs/a11y/runs/` or `docs/a11y/plans/` in a spec.
 
@@ -223,9 +233,7 @@ Use `scripts/discover-peer-skill.sh <skills-root> <skill-name>` for this check. 
 ## Execution
 
 ```bash
-scripts/begin-a11y-audit.sh <run-root>
-export A11Y_FINDINGS_PATH="<run-root>/artifacts/findings-raw.json"
-npx playwright test --grep @a11y
+scripts/run-a11y-audit.sh <run-root> "@a11y"
 ```
 
 ## Execution Evidence
