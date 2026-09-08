@@ -32,13 +32,13 @@ Before running accessibility audits, the skill must present the plan and wait fo
 
 Rules:
 - Call `scripts/prepare-a11y-audit.sh <target> <scope> <routes-json> <rules-json> [audit-mode]` to prepare. `audit-mode` defaults to `axe-only`; use `full` to include keyboard, focus, and landmark checks.
-- Before executing the audit, call `scripts/lib/env-setup.sh <target>`. It requires `node`, `npm`, `npx`, and `playwright-cli`, then always installs the latest `@playwright/test` and `@axe-core/playwright` versions and verifies both are resolvable from the target project. A failed install or verification blocks the audit.
+ Before executing the audit, call `scripts/lib/env-setup.sh <target>`. It requires `node`, `playwright-cli`, and the package manager declared by the target lockfile (`pnpm`, `yarn`, or `npm`). It first verifies that `@playwright/test` and `@axe-core/playwright` are declared and resolvable from the target project. Only when verification fails should it install the missing a11y dependencies with the target package manager, then verify again. An install failure is blocking only if the dependencies remain unavailable after the retry verification.
 - Wait for explicit user approval before executing; the run stays `planned` until approved.
 - Call `scripts/approve-a11y-plan.sh <run-root>` to record approval.
-- If the user rejects the plan, return to inspection; do not retry without addressing stated gaps.
+ Install dependencies before using the import examples in this file. Use the same package manager as the target project:
 - The run remains `planned` until approval; approval and completion update both the machine plan and its Markdown document.
 
-### Artifact and script contract
+pnpm add -D @playwright/test@latest @axe-core/playwright@latest
 
 The plan and run are separate trees with the same identifier:
 

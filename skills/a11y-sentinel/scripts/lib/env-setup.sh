@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Install and verify the latest test dependencies for the target project.
+# Verify the target project can run a11y checks; install missing dependencies only when needed.
 
 target="${1:-}"
 [[ -n "$target" && -d "$target" ]] || { echo "ERROR: target project directory is required" >&2; exit 2; }
@@ -15,33 +15,61 @@ check_tool() {
   return 0
 }
 
-for tool in node npm npx playwright-cli; do
-  check_tool "$tool" || exit 2
-done
+check_tool node || exit 2
+check_tool playwright-cli || exit 2
 
-(
-  cd "$target"
-  npm install --save-dev @playwright/test@latest @axe-core/playwright@latest
-)
+if [[ -f "$target/pnpm-lock.yaml" ]]; then
+  check_tool pnpm || exit 2
+  install_command=(pnpm add -D @playwright/test@latest @axe-core/playwright@latest)
+elif [[ -f "$target/yarn.lock" ]]; then
+  check_tool yarn || exit 2
+  install_command=(yarn add --dev @playwright/test@latest @axe-core/playwright@latest)
+else
+  check_tool npm || exit 2
+  install_command=(npm install --save-dev @playwright/test@latest @axe-core/playwright@latest)
+fi
 
-node - "$target" <<'NODE'
+verify_dependencies() {
+  node - "$target" <<'NODE'
 const fs = require('node:fs');
 const path = require('node:path');
 
 const target = process.argv[2];
 const packageJson = JSON.parse(fs.readFileSync(path.join(target, 'package.json'), 'utf8'));
 const dependencies = { ...packageJson.dependencies, ...packageJson.devDependencies };
+let valid = true;
 for (const dependency of ['@playwright/test', '@axe-core/playwright']) {
   if (!dependencies[dependency]) {
-    console.error(`ERROR: ${dependency} is not declared after npm install`);
-    process.exit(1);
+    console.error(`ERROR: ${dependency} is not declared in package.json`);
+    valid = false;
+    continue;
   }
   try {
-    require.resolve(`${dependency}/package.json`, { paths: [target] });
-  } catch {
+    require.resolve(dependency, { paths: [target] });
+  } catch (error) {
     console.error(`ERROR: ${dependency} is not resolvable from ${target}`);
-    process.exit(1);
+    console.error(error.message);
+    valid = false;
+    continue;
   }
   console.log(`${dependency}=${dependencies[dependency]}`);
 }
+process.exit(valid ? 0 : 1);
 NODE
+}
+
+if verify_dependencies; then
+  exit 0
+fi
+
+if ! (
+  cd "$target"
+  "${install_command[@]}"
+); then
+  echo "WARN: dependency install failed; re-checking existing project dependencies before blocking" >&2
+fi
+
+verify_dependencies || {
+  echo "ERROR: required a11y dependencies are unavailable after install attempt" >&2
+  exit 1
+}
