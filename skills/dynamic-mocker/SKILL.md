@@ -8,9 +8,21 @@ allowed-tools: Bash(npx:*) Bash(playwright-cli:*)
 
 Purpose: enable realistic frontend test scenarios when APIs are unavailable, unstable, or intentionally simulated.
 
+## Autonomous Mode v1
+
+`dynamic-mocker` is the only skill in this plugin with autonomous execution in v1. The default remains `manual`; absence of `execution_mode` is never an autonomous signal.
+
+Activate it only when the request explicitly asks to run dynamic-mocker autonomously, auto-approve the mocking plan, or execute without human approval. Generic requests such as "hazlo", "continúa", "usa este plan", or "crea el plan" remain manual.
+
+Autonomous mode may reuse an explicitly referenced plan or create a new one. Explicit references take precedence over scope discovery and must resolve inside `<target>/docs/mocking/plans/`, belong to `dynamic-mocker`, match the current target, and contain valid `scope` and `mocking` data. Open plans resume or auto-approve; terminal plans are immutable and produce a derived plan with `source_plan_ref`.
+
+Before changing test code, inspect and record reuse of the plan, run artifacts, verified handoff, project configuration, fixtures, mocks, types, data, Page Objects, specs, and local scripts in that order. Every new file needs a persisted reason in `reuse.created`.
+
+Autonomous mode omits only human waits. Route-hit, visible UI outcome, code quality, suite freshness, cleanup, and persistence gates remain mandatory. Technical uncertainty ends as `blocked`; an unrepaired failure ends as `failed`; autonomous runs never pause for a confirmation question. Plans, runs, reports, logs, and completion output preserve `execution_mode=autonomous`.
+
 ## Plan Gate (mandatory)
 
-Before preparing a new scope, call `scripts/resolve-plan-continuity.sh <target> <scope>`. Exit `3` reports an open plan and requires an explicit resume, discard, or supersede decision. Plans live under `docs/mocking/plans/<YYYYMMDD-HHMMSS>-<scope>/` as `plan.json` and `plan.md`; runs link them with `plan_ref`.
+Before preparing a new scope, call `scripts/resolve-plan-continuity.sh <target> <scope> [manual|autonomous] [source-plan-ref]`. Manual mode keeps exit `3` for an open plan. Autonomous mode returns an executable `reuse`, `resume`, or `derive` decision and never selects an invalid plan by similarity. Plans live under `docs/mocking/plans/<YYYYMMDD-HHMMSS>-<scope>/` as `plan.json` and `plan.md`; runs link them with `plan_ref`.
 
 Before creating or modifying any mock scenario file, the skill must present the plan to the user and wait for explicit approval:
 
@@ -39,16 +51,16 @@ Before creating or modifying any mock scenario file, the skill must present the 
 ```
 
 Rules:
-- Call `scripts/prepare-mock-plan.sh <target> <plan-id> <scope> <endpoints-json> <data-strategy>` to prepare.
-- Wait for explicit user approval before proceeding; the run stays `planned` until approved.
-- Call `scripts/approve-mock-plan.sh <run-root>` to record approval.
+- Call `scripts/prepare-mock-plan.sh <target> <plan-id> <scope> <endpoints-json> <data-strategy> [manual|autonomous] [source-plan-ref]` to prepare.
+- In manual mode, wait for explicit user approval; the run stays `planned` until approved.
+- In autonomous mode, call `scripts/approve-mock-plan.sh <run-root-or-plan-dir>` immediately. It records `execution.approval.kind=auto`, actor `agent`, timestamp, reason, and continues without human validation.
 - If the user rejects the plan, return to inspection; do not retry with a cosmetic re-plan.
 - The run remains `planned` until approval; approval and completion update both the machine plan and its Markdown document.
 - All mock filenames must use English words in kebab-case. Non-English names block file creation.
 
 ## Scenario Control and Proof
 
-Run these local scripts from the resolved skill root so a simulated response remains attributable to one scenario, one observed request, and one cleanup outcome. State persists only under `<target>/docs/mocking/runs/<run-id>`. After inputs are confirmed, call `validate-mock-scenario.sh <target> <scope> <pattern> <intent> <cli|code> <cleanup-strategy>`; missing/safe-invalid inputs block with `2`/`5`, and stale state exits `3`. During exercise call `capture-mock-exercise.sh <run-root> <request-evidence> <ui-evidence>`; both evidence files must be current-run artifacts. In code mode call `check-mock-code.sh <run-root>` after edits. For test-code verification call `run-affected-suite.sh <run-root> <affected-selection>`; it must run without a reporter override and reject a missing or stale `<target>/playwright-report/index.html`. Before reporting call `verify-mock-outcome.sh <run-root>`; no route hit or UI evidence exits `1`. Always call `cleanup-mock-session.sh <run-root> <route-unroute-or-isolation-proof>`; cleanup failure exits `4`, otherwise it transitions to `verified`. Before `complete`, call `complete-mock-session.sh <run-root> <files-json> confirmed`; it runs the git persistence checkpoint and requires report-review confirmation. On failure call `diagnose-mock-failure.sh <run-root>` to preserve the scenario and write the exact retry action. Exit codes are `0` continue, `1` domain failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid usage/state; every non-zero gate blocks completion.
+Run these local scripts from the resolved skill root so a simulated response remains attributable to one scenario, one observed request, and one cleanup outcome. State persists only under `<target>/docs/mocking/runs/<run-id>`. After inputs are confirmed, call `validate-mock-scenario.sh <target> <scope> <pattern> <intent> <cli|code> <cleanup-strategy>`; missing/safe-invalid inputs block with `2`/`5`, and stale state exits `3`. During exercise call `capture-mock-exercise.sh <run-root> <request-evidence> <ui-evidence>`; both evidence files must be current-run artifacts. In code mode call `check-mock-code.sh <run-root>` after edits. For test-code verification call `run-affected-suite.sh <run-root> <affected-selection>`; it must run without a reporter override and reject a missing or stale `<target>/playwright-report/index.html`. Before reporting call `verify-mock-outcome.sh <run-root>`; no route hit or UI evidence exits `1`. Always call `cleanup-mock-session.sh <run-root> <route-unroute-or-isolation-proof>`; cleanup failure exits `4`, otherwise it transitions to `verified`. Before `complete`, call `complete-mock-session.sh <run-root> <files-json> confirmed` in manual mode; autonomous mode omits `confirmed` but still runs persistence, cleanup, and completion gates. On failure call `diagnose-mock-failure.sh <run-root>` to preserve the scenario and write the exact retry action. Exit codes are `0` continue, `1` domain failure, `2` missing readiness/input, `3` stale state, `4` cleanup failure, `5` invalid usage/state`; every non-zero gate blocks completion.
 
 ## Visual Settling Policy (UI Stabilization Before Capture)
 
@@ -57,30 +69,15 @@ Before any screenshot or visual validation in a mocked flow:
 2. Wait for data stabilization: `await expect(notificationCenter.items()).toHaveCount(expectedCount)`
 3. Wait for CSS transitions to complete: `await page.evaluate(() => document.fonts.ready)`
 4. Only then capture the screenshot or perform visual assertions.
-
-Fail-loud on timeout; do not suppress wait errors. Unstable visual state is evidence of a deeper issue and must be diagnosed, not hidden.
-
-## HTML Report Freshness Gate
-
 Before completing a mock scenario:
 1. Validate that `playwright-report/index.html` exists and is fresh (mtime after run start).
-2. Ask the user: *"I've verified that the HTML report with all visual evidence and traces is fresh and ready. Would you like me to open it interactively now?"*
 3. If the user confirms, **open the report directly** in the environment (or browser) without requiring the user to run a command manually.
 4. Clean up the background report server when done.
 
-## Tooling Policy: playwright-cli first
-
-- Use `playwright-cli` for browser interaction and route setup during exploration.
-- Reserve `npx` for package-managed runner commands such as `npx playwright test` or project-local diagnostics.
-- Never treat `npx -y playwright-cli ...` as the default path when a browser session already exists and `playwright-cli` is available.
-
-## Conceptual Visual Review
 
 Every mocked flow must be reviewed for sense, not only for the network contract. Check whether the page still renders the intended state, whether labels or banners are duplicated, whether destructive states are visually clear, and whether the final screen matches the mocked business intent rather than a stale or hidden state.
 
 This is an agent-executed guardrail, not a request to create visual tests or code-level assertions. Do not add screenshot assertions, visual specs, or `expect` calls for this review unless the user explicitly requests visual test implementation. It complements request/response verification by closing the loop on the rendered UX. A visual mismatch is not a reason to remove the scenario; record it as a `product-defect` with evidence.
-
-The final check should confirm that the mocked data produced the expected visible outcome and that the user would recognize that state as valid in the actual product.
 
 ## Mock Effectiveness Verification
 
@@ -95,8 +92,6 @@ Keep the persisted mock plan and run state as the ledger for endpoint pattern, s
 
 The implementation order remains goal-driven: confirm the intent, choose the path (CLI-first or test-code), apply the route interception, verify the resulting UI behavior, and document the outcome. The conversation should capture not only the mock payload but also the exact user-visible state the mock is meant to validate.
 
-If a verified exploratory handoff exists, it may be used as secondary context before designing fixtures or mocks, but only after the current target app and network behavior are inspected again. The handoff cannot substitute for live route analysis, current Playwright config, or the mock validation itself. A discarded or stale handoff is ignored without blocking the mock workflow.
-
 ### Optional exploratory handoff
 
 `inspect-exploration-handoff.sh <target-project> [scope]` is a read-only check for a terminal exploratory run with a valid, same-project handoff and existing in-run artifacts. It returns `used`, `not_found`, `ignored`, or `partially_used` and never mutates the producer evidence. Use it only to prime the mock plan; the actual network patterns still come from the current app under test.
@@ -104,21 +99,9 @@ If a verified exploratory handoff exists, it may be used as secondary context be
 The success gate is execution-based: the mock only counts as valid once the relevant Playwright run or CLI validation proves the UI behavior under that response. Record the actual command result and keep it in the report. An unchecked mock is just a hypothesis, not a delivered scenario.
 
 Stay within the intended scope: mocked routes, simulated intents, and UI validation only; no product code changes, explicit cleanup guidance for each scenario, and a final report that tells the next session what is already validated and what remains open. No product source code is changed.
-
-## Code Modification Guardrail
-
-- Never modify application code under test (frontend or backend source code).
 - In on-the-fly mode, do not edit project code files; only generate runtime evidence artifacts.
 - In test-code mode, only create or modify Playwright testing code and related testing artifacts.
 - Allowed edits in test-code mode are limited to Playwright test files, test fixtures/page objects, Playwright config, and testing evidence docs.
-- Do not modify product implementation files (for example: app source, backend source, infrastructure, database scripts, or business logic modules).
-
-Evidence basis:
-- [references/mocking-evidence.md](references/mocking-evidence.md)
-
-## Inputs to Confirm
-
-- Target endpoints or URL patterns.
 - Target frontend URL to validate before browser execution.
 - Optional frontend start command to use only if preflight fails.
 - Intents to simulate (success, empty state, latency, 4xx, 5xx, malformed payload).
@@ -134,12 +117,6 @@ This skill supports two modes with different setup requirements:
 - Test-code mocking (writing Playwright tests): install Playwright test dependencies in the target project.
 
 For test-code mocking:
-
-```bash
-npm install -D @playwright/test@latest
-```
-
-## Workflow
 
 1. Confirm whether the user explicitly requested mocking; if not, default to real data and do not intercept the network.
 2. Map the user scenario to concrete intercept rules only after approval.
@@ -202,40 +179,16 @@ playwright-cli route "**/*.jpg" --status=404
 playwright-cli route-list
 playwright-cli unroute "**/*.jpg"
 playwright-cli unroute
-```
-
-If `playwright-cli` is not available, use `npx` (no local project installation needed):
-
-```bash
-npx -y playwright-cli route "api.example.com/**" --body='{"mock":true}'
-npx -y playwright-cli route "**/*.jpg" --status=404
-npx -y playwright-cli route-list
 npx -y playwright-cli unroute "**/*.jpg"
 npx -y playwright-cli unroute
 ```
-
-Use this path for quick discovery and debugging without adding test dependencies to the project.
-When used for exploratory mocking, always finish by generating the evidence artifact in `docs/mocking`.
-
-Never invoke `npx playwright test` with `--reporter=<single-value>` because it replaces the project's reporter configuration and can discard HTML output. Omit the flag and let the target config produce the list and HTML reporters. Any ad-hoc evidence script must receive `run-root` as a positional argument (`process.argv[2]`), never from a shell variable that was not exported. Before writing, reject any resolved path containing the literal `undefined` with exit `5`.
-
-## Test Implementation Pattern
-
-```ts
-import { test, expect } from '@playwright/test';
-
 test('renders paginated list with mocked backend', async ({ page }) => {
   await page.route('**/api/patients*', async route => {
     const payload = {
       page: 1,
-      pageSize: 20,
-      total: 120,
-      items: Array.from({ length: 20 }, (_, i) => ({
-        id: `P-${i + 1}`,
         name: `Patient ${i + 1}`,
       })),
     };
-
     await route.fulfill({
       status: 200,
       contentType: 'application/json',

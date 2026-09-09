@@ -34,9 +34,15 @@ npx skills add charlyautomatiza/playwright-plugin
 Example prompts:
 - /exploratory-testgen Explore this web app and propose critical user-flow test cases.
 - /dynamic-mocker Mock /api/users with both 200 and 500 responses.
+- /dynamic-mocker Run autonomously without human approval, using a new plan.
+- /dynamic-mocker Run autonomously using plan docs/mocking/plans/<id>/plan.json.
 - /test-suite-builder Build a full suite with UI + API/mock + accessibility + visual checks.
 - /visual-guard Audit visual regressions for the dashboard.
 - /a11y-sentinel Add accessibility checks for checkout.
+
+Autonomous execution is opt-in and currently limited to `dynamic-mocker`.
+Without an explicit autonomous request, mocking remains manual and waits for
+plan approval. The other skills remain manual in this version.
 
 ## Status
 

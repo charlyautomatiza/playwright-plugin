@@ -16,6 +16,10 @@ tree. The plan directory contains a dated `plan.json` and `plan.md`; each run
 references it through `plan_ref`. Open scopes are resolved before a new run,
 and completion records the result and evidence in the plan document.
 
+Only `dynamic-mocker` supports opt-in autonomous execution in v1. The other
+four skills remain manual: they do not auto-approve plans, authentication
+strategies, or visual baselines.
+
 ## Plan persistence
 
 Each skill persists its approved Plan Gate in the target project's own `docs/`
