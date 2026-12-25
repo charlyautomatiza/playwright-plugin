@@ -29,14 +29,7 @@ npm install -g @playwright/cli@latest
 
 ## Validation Basis
 
-- Sources:
-  - https://github.com/microsoft/playwright-cli
-  - https://www.npmjs.com/package/@playwright/cli
-- Live CLI verification executed with:
-  - `npm_config_cache="$TMPDIR/npm-cache" npx -y @playwright/cli@latest --help`
-  - `npm_config_cache="$TMPDIR/npm-cache" npx -y @playwright/cli@latest --help <command>`
-- Checked version: `@playwright/cli@0.1.17`
-- Checked date: `2026-07-27`
+See [references/validation-basis.md](references/validation-basis.md) for the pinned upstream sources and historical CLI validation record. Check the installed CLI version and its `--help` before running commands; options may vary by version.
 
 ## Quick Start
 

@@ -19,11 +19,7 @@ Evidence basis:
 
 ## Prerequisites
 
-Install dependencies before using the import examples in this file:
-
-```bash
-npm install -D @playwright/test@latest @axe-core/playwright@latest
-```
+The project must already have `@playwright/test` and `@axe-core/playwright` installed at versions compatible with its lockfile. If a dependency is missing, explain what is needed and ask the user to install it with the project's package manager before continuing. Do not install dependencies automatically, use `npx` to bypass this requirement, or expand this skill's tool allowlist.
 
 ## Workflow
 

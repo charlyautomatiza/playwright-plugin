@@ -27,7 +27,7 @@ playwright-cli video-hide-actions
 
 ## Hero Scripts (advanced recordings)
 
-For recordings with pauses, animations, and overlays, create a script and run it with `run-code`:
+For recordings with pauses, animations, and overlays, create a script and run it with `run-code`. This is a demo script, not a test. Wait for concrete UI states before making claims about the result. The two fixed pauses below are for recording and annotation pacing only; never reuse them as test synchronization. See [assertions-waiting.md](assertions-waiting.md) for state-based test waits.
 
 ```bash
 playwright-cli run-code --filename=mi-demo.js
@@ -37,7 +37,7 @@ playwright-cli run-code --filename=mi-demo.js
 // mi-demo.js
 async page => {
   await page.screencast.start({ path: 'video.webm', size: { width: 1280, height: 800 } });
-  await page.goto('demo.playwright.dev/todomvc');
+  await page.goto('https://demo.playwright.dev/todomvc');
 
   await page.screencast.showChapter('Adding Todo Items', {
     description: 'We will add several items to the todo list.',
@@ -47,6 +47,8 @@ async page => {
   await page.getByRole('textbox', { name: 'What needs to be done?' })
     .pressSequentially('Walk the dog', { delay: 60 });
   await page.getByRole('textbox', { name: 'What needs to be done?' }).press('Enter');
+  await page.getByText('Walk the dog', { exact: true }).waitFor({ state: 'visible' });
+  // Recording-only pause so the viewer can see the confirmed state.
   await page.waitForTimeout(1000);
 
   const annotation = await page.screencast.showOverlay(`
@@ -57,6 +59,7 @@ async page => {
     </div>
   `);
 
+  // Recording-only pause so the annotation remains on screen.
   await page.waitForTimeout(1500);
   await annotation.dispose();
   await page.screencast.stop();
