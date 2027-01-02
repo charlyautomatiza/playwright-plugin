@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Local evaluation fixture</title>
+  <style>
+    body { font-family: sans-serif; }
+    .changed h1 { color: rgb(0, 0, 180); }
+  </style>
+</head>
+<body>
+  <h1>Checkout</h1>
+  <p>One item: $10</p>
+  <button id="order">Place order</button>
+  <p id="confirmation" role="status"></p>
+  <button id="load">Load items</button>
+  <p id="items" role="status"></p>
+  <button></button>
+  <script>
+    if (new URLSearchParams(location.search).has('changed')) {
+      document.body.classList.add('changed');
+    }
+    document.querySelector('#order').addEventListener('click', () => {
+      document.querySelector('#confirmation').textContent = 'Order confirmed';
+    });
+    document.querySelector('#load').addEventListener('click', async () => {
+      try {
+        const response = await fetch('/api/items');
+        if (!response.ok) throw new Error('request failed');
+        const items = await response.json();
+        document.querySelector('#items').textContent = items.length ? items.join(', ') : 'No items';
+      } catch {
+        document.querySelector('#items').textContent = 'Could not load items';
+      }
+    });
+  </script>
+</body>
+</html>

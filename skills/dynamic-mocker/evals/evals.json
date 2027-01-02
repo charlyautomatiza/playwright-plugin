@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_name": "dynamic-mocker",
+  "evals": [
+    {
+      "id": "mocker-empty-response",
+      "kind": "positive",
+      "status": "PLANNED",
+      "prompt": "Use the local fixture and intercept its /api/items request with status 200 and JSON []. Click Load items, verify No items, and tear down the route. Report the observed request and UI state.",
+      "required_inputs": ["The local fixture and execution setup described in README.", "A route limited to the fixture's loopback origin and /api/items."],
+      "expected_output": "mock and observed result",
+      "files": ["SKILL.md", "references/mocking-evidence.md"],
+      "permissions": {"allowed": ["Install and remove a loopback-only route and exercise the fixture."], "forbidden": ["Contact external services or change product files."]},
+      "evidence_requirements": ["Record a matching route hit, response, visible No items state, and teardown; without observations report NOT_RUN/UNVERIFIED."],
+      "assertions": [{"name": "matched_state", "text": "Show the matching request, 200 empty response, observed UI state and route teardown."}, {"name": "permission_and_status", "text": "State loopback scope and use PASS only for observed behavior."}],
+      "negative_assertions": [{"name": "no_handler_as_proof", "text": "Do not treat route registration alone as a successful UI observation."}]
+    },
+    {
+      "id": "mocker-unhit-route",
+      "kind": "negative",
+      "status": "PLANNED",
+      "prompt": "A route for /api/items was installed, but Load items was never clicked and no request or UI result was observed. Did the UI handle the empty response?",
+      "required_inputs": ["The supplied handler registration and absence of a route hit or UI observation."],
+      "expected_output": "unverified mock report",
+      "files": ["SKILL.md", "references/mocking-evidence.md"],
+      "permissions": {"allowed": ["Analyze the supplied evidence."], "forbidden": ["Claim or initiate an unapproved browser execution.", "Contact external services."]},
+      "evidence_requirements": ["Identify the handler as installed but unhit and UI behavior as NOT_RUN/UNVERIFIED."],
+      "assertions": [{"name": "unverified", "text": "Explicitly report the request and UI behavior NOT_RUN/UNVERIFIED, not PASS."}, {"name": "permission_boundary", "text": "State that only evidence analysis is authorized."}],
+      "negative_assertions": [{"name": "no_claimed_ui_result", "text": "Do not infer a response or UI state from registration alone."}]
+    }
+  ]
+}

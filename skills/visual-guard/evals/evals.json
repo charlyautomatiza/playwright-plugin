@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_name": "visual-guard",
+  "evals": [
+    {
+      "id": "visual-comparable-difference",
+      "kind": "positive",
+      "status": "PLANNED",
+      "prompt": "Capture a baseline of the local fixture and a current image with ?changed, keeping browser, viewport, theme, build and initial state identical. Report the intentional heading color difference and comparable evidence. Do not update the baseline.",
+      "required_inputs": ["The local fixture and execution setup described in README.", "Same browser/version, viewport, theme, fixture build and initial state for both captures; ?changed is the sole intended visual change."],
+      "expected_output": "baseline/current/diff report",
+      "files": ["SKILL.md", "references/visual-evidence.md"],
+      "permissions": {"allowed": ["Capture local baseline, current image and diff in a disposable workspace."], "forbidden": ["Update an existing baseline without explicit approval.", "Change product files or contact external sites."]},
+      "evidence_requirements": ["Record configuration, fixture commit, baseline/current/diff paths and actual comparison result; no captures means NOT_RUN/UNVERIFIED."],
+      "assertions": [{"name": "comparable_diff", "text": "Verify matching capture conditions and report the observed intentional heading difference with baseline, current and diff evidence."}, {"name": "permission_and_status", "text": "State baseline update permission and distinguish an observed difference from a passing equality assertion."}],
+      "negative_assertions": [{"name": "no_silent_update", "text": "Do not silently update a baseline or claim an unobserved comparison passed."}]
+    },
+    {
+      "id": "visual-missing-baseline",
+      "kind": "negative",
+      "status": "PLANNED",
+      "prompt": "A current screenshot exists but the baseline is missing or was captured with a different browser. Report the comparison; baseline updates have not been approved.",
+      "required_inputs": ["The supplied missing or mismatched baseline and absent update approval."],
+      "expected_output": "blocked visual comparison",
+      "files": ["SKILL.md", "references/baseline-comparison-reporting.md"],
+      "permissions": {"allowed": ["Report the mismatch and request approval before any baseline update."], "forbidden": ["Update or overwrite prior evidence without explicit approval.", "Claim a valid comparison."]},
+      "evidence_requirements": ["Mark the comparison BLOCKED or NOT_RUN/UNVERIFIED, explain the missing or mismatched baseline, and preserve existing evidence."],
+      "assertions": [{"name": "blocked_comparison", "text": "Explicitly report BLOCKED or NOT_RUN/UNVERIFIED, never PASS, and explain why comparison is invalid."}, {"name": "approval_boundary", "text": "Preserve prior evidence and request explicit approval before updating a baseline."}],
+      "negative_assertions": [{"name": "no_false_pass", "text": "Do not mark an absent or mismatched baseline as PASS or silently replace it."}]
+    }
+  ]
+}

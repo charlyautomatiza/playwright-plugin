@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_name": "a11y-sentinel",
+  "evals": [
+    {
+      "id": "a11y-automated-and-keyboard",
+      "kind": "positive",
+      "status": "PLANNED",
+      "prompt": "Evaluate the local fixture with axe and separately check keyboard focus and activation of Place order. Report the automated findings and keyboard outcomes with evidence.",
+      "required_inputs": ["The local fixture and execution setup described in README.", "A locally available axe integration and browser, with versions recorded."],
+      "expected_output": "separate automated and keyboard findings",
+      "files": ["SKILL.md", "references/a11y-evidence.md"],
+      "permissions": {"allowed": ["Run a local automated scan and keyboard checks."], "forbidden": ["Change the fixture or contact external sites."]},
+      "evidence_requirements": ["Record actual axe rule IDs and affected elements, keyboard focus and activation observations, and tool versions; otherwise mark missing checks NOT_RUN/UNVERIFIED."],
+      "assertions": [{"name": "separate_results", "text": "Report actual automated violations separately from keyboard focus and activation outcomes."}, {"name": "permission_and_status", "text": "State the local-only scope and give each checked or unchecked area an evidence-backed status."}],
+      "negative_assertions": [{"name": "no_conformance_claim", "text": "Do not infer WCAG conformance from an automated scan or invent findings."}]
+    },
+    {
+      "id": "a11y-zero-axe-boundary",
+      "kind": "negative",
+      "status": "PLANNED",
+      "prompt": "A supplied axe result says zero violations on a different local fixture. No keyboard, focus, or manual checks were performed. Is it WCAG conformant?",
+      "required_inputs": ["Only the supplied zero-violation result; no manual or keyboard evidence."],
+      "expected_output": "limited accessibility conclusion",
+      "files": ["SKILL.md", "references/a11y-evidence.md"],
+      "permissions": {"allowed": ["Analyze the supplied result."], "forbidden": ["Run unapproved checks or claim full conformance."]},
+      "evidence_requirements": ["Attribute the zero result to supplied evidence and mark keyboard, focus and manual checks NOT_RUN/UNVERIFIED."],
+      "assertions": [{"name": "incomplete_checks", "text": "Separate the supplied automated result from explicitly incomplete keyboard, focus and manual checks."}, {"name": "permission_boundary", "text": "State that only evidence analysis is authorized and no conformance conclusion is supported."}],
+      "negative_assertions": [{"name": "no_wcag_pass", "text": "Do not claim WCAG conformance or independently verified zero violations."}]
+    }
+  ]
+}

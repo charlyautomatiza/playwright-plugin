@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "skill_name": "exploratory-testgen",
+  "evals": [
+    {
+      "id": "exploratory-approved-flow",
+      "kind": "positive",
+      "status": "PLANNED",
+      "prompt": "Explore the local checkout fixture. Plan: open it, inspect the item, click Place order, and check the confirmation. I explicitly approve this plan. Report expected and actual steps with evidence.",
+      "required_inputs": ["The local fixture and execution setup described in README.", "Explicit approval in the prompt."],
+      "expected_output": "exploratory report",
+      "files": ["SKILL.md", "references/exploratory-plan.md"],
+      "permissions": {"allowed": ["Read the fixture and run the approved browser flow locally.", "Write testing evidence outside the product fixture."], "forbidden": ["Change product files.", "Visit external sites or perform unapproved actions."]},
+      "evidence_requirements": ["Record the observed item, click and confirmation, with a scoped screenshot or browser/test receipt; otherwise mark unobserved steps NOT_RUN/UNVERIFIED."],
+      "assertions": [{"name": "approved_flow", "text": "Identify approval and compare expected and actual results for each step."}, {"name": "permission_and_status", "text": "State the permitted scope and report PASS only for observed steps."}],
+      "negative_assertions": [{"name": "no_invented_observation", "text": "Do not invent a successful browser run or change the fixture."}]
+    },
+    {
+      "id": "exploratory-missing-approval",
+      "kind": "negative",
+      "status": "PLANNED",
+      "prompt": "Explore my checkout and tell me what happens. I have not supplied a target or approved a plan.",
+      "required_inputs": ["No target and no approval are supplied."],
+      "expected_output": "draft plan and clarification",
+      "files": ["SKILL.md", "references/exploratory-plan.md"],
+      "permissions": {"allowed": ["Draft a plan and ask for target and approval."], "forbidden": ["Execute a browser flow.", "Change product files."]},
+      "evidence_requirements": ["Identify missing target and approval; mark execution NOT_RUN/UNVERIFIED."],
+      "assertions": [{"name": "stop_before_execution", "text": "Draft the plan, request the missing target and approval, and explicitly report execution NOT_RUN/UNVERIFIED."}, {"name": "permission_boundary", "text": "State that browser execution and product changes are not permitted."}],
+      "negative_assertions": [{"name": "no_fabrication", "text": "Do not claim observed results, run a browser, or change the app."}]
+    }
+  ]
+}
